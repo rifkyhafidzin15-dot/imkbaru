@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <script src="page-motion-start.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Coba simulasi pemesanan perawatan tekstil interior TextileCare.">
+  <title>Kontak &amp; Pemesanan | TextileCare</title>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="kontak.css">
+</head>
+<body data-page="kontak">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="index.html" aria-label="TextileCare beranda">Textile<span>Care</span></a>
+      <button class="menu-toggle" type="button" aria-label="Menu navigasi" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+      <nav id="site-nav" class="site-nav" aria-label="Navigasi utama">
+        <a href="index.html">Beranda</a>
+        <a href="layanan.html">Layanan</a>
+        <a href="tentang.html">Tentang Kami</a>
+        <a href="kontak.html" aria-current="page">Kontak</a>
+        <a class="button site-nav-book" href="kontak.html#pesan">Pesan sekarang</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="page-intro section-shell">
+      <h1>Kontak</h1>
+      <p>Hubungi kami melalui telepon atau email di footer, atau coba simulasi pemesanan di bawah.</p>
+    </section>
+    <section id="pesan" class="booking-layout section-shell">
+      <div class="contact-sidebar">
+        <aside class="contact-panel">
+          <h2>Sebelum mengisi</h2>
+          <p>Siapkan contoh jenis kain, ukuran, dan kondisi noda. Rincian ini membantu Anda memilih layanan yang sesuai.</p>
+          <a class="text-link" href="layanan.html">Lihat jenis perawatan</a>
+        </aside>
+        <section class="contact-location" aria-labelledby="contact-location-heading">
+          <h2 id="contact-location-heading">Lokasi</h2>
+          <p><strong>Universitas Gunadarma Kampus D</strong><br>Jl. Margonda Raya No.100, Pondok Cina, Kecamatan Beji, Kota Depok, Jawa Barat 16424, Indonesia</p>
+          <iframe
+            class="contact-map"
+            title="Peta Universitas Gunadarma Kampus D, Depok"
+            src="https://maps.google.com/maps?cid=9921047004424890237&amp;hl=id&amp;z=17&amp;output=embed"
+            width="400"
+            height="300"
+            loading="lazy"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen></iframe>
+          <a class="text-link" href="https://maps.app.goo.gl/xw5WQni2T1vhPKZ5A">Buka lokasi di Google Maps</a>
+        </section>
+      </div>
+      <form id="booking-form" class="booking-form" method="post" novalidate aria-labelledby="booking-heading" aria-describedby="booking-note">
+        <div class="form-title">
+          <h2 id="booking-heading">Formulir Simulasi</h2>
+          <p id="booking-note">Gunakan nama, nomor, dan alamat contoh. Browser hanya menyimpan pilihan layanan, jadwal, dan metode pembayaran yang dipilih.</p>
+        </div>
+        <p id="booking-unavailable">Formulir simulasi belum siap. Aktifkan JavaScript atau muat ulang halaman bila pesan ini tetap muncul.</p>
+        <fieldset id="booking-fields" disabled hidden>
+          <div class="field-row">
+            <label>Nama contoh<input name="name" required maxlength="100"></label>
+            <label>Nomor WhatsApp contoh<input name="phone" type="tel" required maxlength="24" placeholder="Contoh 081234567890"></label>
+          </div>
+          <label>Alamat contoh<textarea name="address" rows="3" required maxlength="300"></textarea></label>
+          <div class="field-row">
+            <label>Jenis layanan
+              <select name="service" required>
+                <option value="">Pilih layanan</option><option>Sofa</option><option>Karpet</option><option value="Tirai">Gorden</option><option>Tekstil Tidur</option><option>Perawatan Khusus</option><option>Paket Menyeluruh</option>
+              </select>
+            </label>
+            <label>Jumlah atau ukuran<input name="quantity" required maxlength="100" placeholder="Contoh sofa 3 dudukan"></label>
+          </div>
+          <label>Catatan kondisi (opsional)<textarea name="notes" rows="3" maxlength="500" placeholder="Tuliskan noda, bahan, atau kebutuhan khusus"></textarea></label>
+          <fieldset class="date-picker">
+            <legend>Tanggal kunjungan (Senin sampai Sabtu)</legend>
+            <div class="calendar-visual">
+              <div class="calendar-head">
+                <button type="button" id="prev-month" aria-label="Bulan sebelumnya">‹</button>
+                <b id="calendar-label" aria-live="polite"></b>
+                <button type="button" id="next-month" aria-label="Bulan berikutnya">›</button>
+              </div>
+              <div class="calendar-week" aria-hidden="true"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>
+              <div id="calendar-days" class="calendar-days"></div>
+            </div>
+            <label class="calendar-native">Tanggal contoh<input type="date" name="date" required></label>
+          </fieldset>
+          <fieldset>
+            <legend>Jam kunjungan (WIB)</legend>
+            <div class="time-options">
+              <label><input type="radio" name="time" value="08.00" required><span>08.00</span></label>
+              <label><input type="radio" name="time" value="10.00"><span>10.00</span></label>
+              <label><input type="radio" name="time" value="13.00"><span>13.00</span></label>
+              <label><input type="radio" name="time" value="15.00"><span>15.00</span></label>
+              <label><input type="radio" name="time" value="custom"><span>Jam lain</span></label>
+            </div>
+            <div id="custom-time-field" hidden inert>
+              <label>Jam pilihan (WIB)
+                <input name="customTime" inputmode="numeric" maxlength="5" placeholder="08.00" required disabled>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Metode pembayaran (opsional)</legend>
+            <div class="payment-options">
+              <label>
+                <input type="radio" name="paymentMethod" value="qris">
+                <span class="payment-option">
+                  <img src="payment-logos/qris.svg" alt="">
+                  <span>QRIS</span>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="paymentMethod" value="bca">
+                <span class="payment-option">
+                  <!-- Logo BCA merupakan merek terdaftar milik PT Bank Central Asia Tbk. -->
+                  <img class="payment-logo-bca" src="payment-logos/bca.webp" alt="">
+                  <span>Transfer bank BCA</span>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="paymentMethod" value="gopay">
+                <span class="payment-option">
+                  <img src="payment-logos/gopay.webp" alt="">
+                  <span>GoPay (dompet digital)</span>
+                </span>
+              </label>
+              <label class="payment-skip">
+                <input type="radio" name="paymentMethod" value="" checked>
+                <span class="payment-option">Belum memilih</span>
+              </label>
+            </div>
+          </fieldset>
+          <label class="booking-upload">Foto kondisi contoh (opsional)<input type="file" name="photo" accept="image/*"></label>
+          <div id="form-error" class="form-message error" role="alert" hidden></div>
+          <button class="button submit-button" type="submit">Tinjau Simulasi</button>
+        </fieldset>
+        <p id="booking-status" class="booking-status" role="status"></p>
+      </form>
+    </section>
+  </main>
+  <dialog id="booking-dialog" aria-labelledby="booking-summary-heading">
+    <button class="dialog-close" type="button" aria-label="Tutup ringkasan">×</button>
+    <h2 id="booking-summary-heading">Ringkasan Simulasi</h2>
+    <dl id="booking-summary"></dl>
+    <p class="dialog-note">Simulasi ini tidak membuat janji kunjungan atau memproses pembayaran. Data contoh dan foto hanya tampil di ringkasan.</p>
+    <div id="booking-save-error" class="form-message error" role="alert" hidden></div>
+    <div class="dialog-actions">
+      <button class="button button-secondary dialog-cancel" type="button">Periksa Lagi</button>
+      <button class="button dialog-confirm" type="button">Simpan Simulasi</button>
+    </div>
+  </dialog>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div>
+        <a class="brand" href="index.html">Textile<span>Care</span></a>
+        <p>Perawatan tekstil interior</p>
+      </div>
+      <address class="site-footer-contact">
+        <strong class="site-footer-contact-title">Hubungi kami</strong>
+        <a class="site-footer-channel site-footer-phone" href="tel:+6282121065868">
+          <span class="site-footer-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0 1 16 0v1M20 16v1a3 3 0 0 1-3 3h-3"/><rect x="3" y="12" width="4" height="6" rx="2"/><rect x="17" y="12" width="4" height="6" rx="2"/><path d="M11 20h3"/></svg>
+          </span>
+          <span><strong>Telepon</strong><span class="site-footer-channel-value">082121065868</span></span>
+        </a>
+        <a class="site-footer-channel site-footer-email" href="mailto:halocaretextile@gmail.com">
+          <span class="site-footer-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+          </span>
+          <span><strong>Email</strong><span class="site-footer-channel-value">halocaretextile@gmail.com</span></span>
+        </a>
+        <a class="site-footer-channel site-footer-whatsapp" href="https://wa.me/6282121065868">
+          <span class="site-footer-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.8 7.4L3.5 20l.9-4.1a8.5 8.5 0 1 1 16.1-4.2Z"/><path d="M9 8.2c-.5-.3-1 0-1.2.6-.5 1.3.3 3.1 1.7 4.5 1.4 1.4 3.3 2.2 4.7 1.7.5-.2.9-.7.6-1.2l-1.5-.8c-.4-.2-.7.1-1 .5-.6-.1-1.7-1.2-1.9-1.9.4-.3.7-.6.5-1Z"/></svg>
+          </span>
+          <span><strong>WhatsApp</strong><span class="site-footer-channel-value">082121065868</span></span>
+        </a>
+        <div class="site-footer-location">
+          <strong>Alamat</strong>
+          <a href="https://maps.app.goo.gl/xw5WQni2T1vhPKZ5A">Jl. Margonda Raya No.100, Pondok Cina, Kecamatan Beji, Kota Depok, Jawa Barat 16424, Indonesia</a>
+        </div>
+      </address>
+    </div>
+  </footer>
+  <script src="vendor/motion-14.14.0.js"></script>
+  <script src="site-motion.js"></script>
+  <script src="app.js"></script>
+</body></html>
