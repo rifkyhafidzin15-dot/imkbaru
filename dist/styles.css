@@ -24,9 +24,10 @@
   display: flex;
   align-items: center;
   font-weight: 600;
-  gap: clamp(1.125rem, calc(5vw - 1.25rem), 2.75rem);
+  gap: clamp(1rem, 2.65vw, 2rem);
   color: #dce7f3;
   font-size: clamp(0.875rem, calc(1.35vw + 0.125rem), 1.25rem);
+  line-height: 1.25;
   letter-spacing: 0.015em;
 }
 
@@ -36,10 +37,15 @@
   box-shadow: 0 0 0 2px #fff;
 }
 
+.site-header .site-nav > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
 .site-header .site-nav > a:not(.button) {
   position: relative;
-  padding-block: 0.75rem;
-  white-space: nowrap;
 }
 
 .site-header .site-nav > a:not(.button)::after {
@@ -60,11 +66,10 @@
 }
 
 .site-header .site-nav-book {
-  padding: clamp(0.6rem, 1.15vw, 0.9rem) clamp(0.9rem, 1.85vw, 1.6rem);
+  padding: 0 clamp(0.9rem, 1.65vw, 1.5rem);
   background: var(--site-nav-accent);
-  white-space: nowrap;
-  font-size: clamp(0.875rem, calc(1.2vw + 0.15rem), 1.125rem);
-  line-height: 1.35;
+  font-size: inherit;
+  line-height: inherit;
   box-shadow: none;
 }
 
@@ -117,7 +122,7 @@ html {
     inset: var(--site-header-height) 0 0;
     flex-direction: column;
     align-items: start;
-    gap: 1rem;
+    gap: 0.625rem;
     overflow-y: auto;
     padding: 30px 24px;
     background: var(--site-nav-background);
@@ -137,9 +142,8 @@ html {
     visibility: visible;
   }
 
-  .site-header .site-nav-book {
-    padding: 0.75rem 1.25rem;
-    font-size: 0.9375rem;
+  .site-header .site-nav > a {
+    padding-inline: 1rem;
   }
 
   html:not(.site-menu-enabled) .site-header {
@@ -180,8 +184,8 @@ html {
 
 .site-footer-inner {
   display: grid;
-  grid-template-columns: minmax(7.25rem, 0.6fr) minmax(0, 2.4fr);
-  gap: 0.75rem clamp(1rem, 4vw, 3rem);
+  grid-template-columns: clamp(7.25rem, 10vw, 8.75rem) minmax(0, 1fr);
+  gap: 0.65rem clamp(1.25rem, 3vw, 2.5rem);
   width: min(86.5%, 72rem);
   margin-inline: auto;
 }
@@ -192,11 +196,10 @@ html {
 
 .site-footer-contact {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr) minmax(0, 0.85fr) minmax(0, 1.5fr);
-  grid-template-areas: "title title title location" "phone email whatsapp location";
+  grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
   align-content: start;
   align-items: start;
-  column-gap: clamp(0.5rem, 1.4vw, 1.2rem);
+  gap: 0.65rem clamp(0.75rem, 1.6vw, 1.5rem);
   font-style: normal;
   overflow-wrap: anywhere;
 }
@@ -207,23 +210,15 @@ html {
   color: #fff;
 }
 
-.site-footer-location a {
-  display: inline-block;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.site-footer-contact-title { grid-area: title; }
-.site-footer-phone { grid-area: phone; }
-.site-footer-email { grid-area: email; }
-.site-footer-whatsapp { grid-area: whatsapp; }
-.site-footer-location { grid-area: location; }
-
 .site-footer-channel {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: clamp(0.35rem, 0.9vw, 0.65rem);
   min-height: 44px;
+}
+
+.site-footer-channel-value {
+  display: block;
 }
 
 .site-footer-channel:hover .site-footer-channel-value,
@@ -248,6 +243,30 @@ html {
   height: 65%;
 }
 
+@media (min-width: 761px) and (max-width: 1180px) {
+  .site-footer-inner {
+    grid-template-columns: minmax(0, 1fr);
+    width: calc(100% - 2rem);
+  }
+
+  .site-footer-inner > div {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.75rem;
+  }
+
+  .site-footer-inner > div p {
+    margin: 0;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .site-footer-contact {
+    column-gap: 0.625rem;
+  }
+}
+
 @media (max-width: 760px) {
   .site-footer-inner {
     grid-template-columns: minmax(0, 1fr);
@@ -256,8 +275,6 @@ html {
 
   .site-footer-contact {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "title" "phone" "email" "whatsapp" "location";
-    row-gap: 0.45rem;
   }
 
   .site-footer-icon {

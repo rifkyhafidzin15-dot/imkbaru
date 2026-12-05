@@ -178,10 +178,32 @@ const siteMotion = (() => {
     play(element, { opacity: [0.9, 1] }, 0.16);
   }
 
+  function watchMascots() {
+    const mascots = document.querySelectorAll('.about-reason-art');
+    if (!mascots.length || !window.IntersectionObserver || reducedMotion.matches) return;
+
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        target.querySelector('img').decode().catch(() => {}).then(() => {
+          target.classList.remove('mascot-pending');
+          play(target, { opacity: [0, 1], transform: ['translateY(5px)', 'none'] }, 0.26);
+        });
+      }
+    }, { threshold: 0.2 });
+
+    for (const mascot of mascots) {
+      mascot.classList.add('mascot-pending');
+      observer.observe(mascot);
+    }
+  }
+
   enterPage();
 
   if (animate) {
     markCurrentHash();
+    watchMascots();
     window.addEventListener('pageshow', event => { if (event.persisted) enterPage(); });
     window.addEventListener('hashchange', markCurrentHash);
     window.addEventListener('wheel', stopScroll, { passive: true });
