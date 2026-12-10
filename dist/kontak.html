@@ -7,8 +7,9 @@
   <meta name="description" content="Coba simulasi pemesanan perawatan tekstil interior TextileCare.">
   <title>Kontak &amp; Pemesanan | TextileCare</title>
   <link rel="stylesheet" href="fonts.css">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="kontak.css">
+  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="vendor/lenis-1.3.30.css">
+  <link rel="stylesheet" href="kontak.css?v=2">
 </head>
 <body data-page="kontak">
   <header class="site-header">
@@ -20,91 +21,141 @@
         <a href="layanan.html">Layanan</a>
         <a href="tentang.html">Tentang Kami</a>
         <a href="kontak.html" aria-current="page">Kontak</a>
-        <a class="button site-nav-book" href="kontak.html#pesan">Pesan sekarang</a>
+        <a class="button site-nav-book" href="#pesan">Pesan sekarang</a>
       </nav>
     </div>
   </header>
   <main>
     <section class="page-intro section-shell">
       <h1>Kontak</h1>
-      <p>Hubungi kami melalui telepon atau email di footer, atau coba simulasi pemesanan di bawah.</p>
     </section>
     <section id="pesan" class="booking-layout section-shell">
       <div class="contact-sidebar">
         <aside class="contact-panel">
-          <h2>Sebelum mengisi</h2>
-          <p>Layanan TextileCare hanya mencakup Jabodetabek. Siapkan contoh jenis kain, ukuran, dan kondisi noda untuk memilih perawatan yang sesuai.</p>
-          <a class="text-link" href="layanan.html">Lihat jenis perawatan</a>
+          <h2>Perhatian</h2>
+          <p>Layanan TextileCare mencakup Jabodetabek. Anda bisa menambahkan foto jika ukuran atau bahan belum diketahui.</p>
+          <a class="text-link" href="layanan.html">Lihat paket perawatan</a>
         </aside>
         <section class="contact-location" aria-labelledby="contact-location-heading">
           <h2 id="contact-location-heading">Lokasi</h2>
           <p><strong>Universitas Gunadarma Kampus D</strong><br>Jl. Margonda Raya No.100, Pondok Cina, Kecamatan Beji, Kota Depok, Jawa Barat 16424, Indonesia</p>
-          <iframe
-            class="contact-map"
-            title="Peta Universitas Gunadarma Kampus D, Depok"
-            src="https://maps.google.com/maps?cid=9921047004424890237&amp;hl=id&amp;z=17&amp;output=embed"
-            width="400"
-            height="300"
-            loading="lazy"
-            referrerpolicy="strict-origin-when-cross-origin"
-            allowfullscreen></iframe>
-          <a class="text-link" href="https://maps.app.goo.gl/xw5WQni2T1vhPKZ5A">Buka lokasi di Google Maps</a>
+          <div class="contact-map">
+            <iframe
+              title="Peta Universitas Gunadarma Kampus D"
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d126914.81777504332!2d106.66083562558228!3d-6.25212788507339!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69ed01b68548ad%3A0x89aea3afc2b2e77d!2sUniversitas%20Gunadarma%20Kampus%20D!5e0!3m2!1sid!2sid!4v1796889488041!5m2!1sid!2sid"
+              width="600" height="450" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+              tabindex="-1" aria-hidden="true"></iframe>
+            <a class="contact-map-link" href="https://maps.app.goo.gl/xw5WQni2T1vhPKZ5A" aria-label="Buka Universitas Gunadarma Kampus D di Google Maps">
+              <span class="contact-map-action">Buka di Google Maps <span aria-hidden="true">↗</span></span>
+            </a>
+          </div>
         </section>
       </div>
-      <form id="booking-form" class="booking-form" method="post" novalidate aria-labelledby="booking-heading" aria-describedby="booking-note">
+      <form id="booking-form" class="booking-form" method="post" novalidate aria-labelledby="booking-heading">
         <div class="form-title">
-          <h2 id="booking-heading">Formulir Simulasi</h2>
-          <p id="booking-note">Gunakan nama, nomor, dan alamat contoh. Browser hanya menyimpan pilihan layanan, jadwal, dan metode pembayaran yang dipilih.</p>
+          <h2 id="booking-heading">Formulir Pemesanan</h2>
         </div>
-        <p id="booking-unavailable">Formulir simulasi belum siap. Aktifkan JavaScript atau muat ulang halaman bila pesan ini tetap muncul.</p>
+        <p id="booking-unavailable">Formulir belum siap. Aktifkan JavaScript, lalu muat ulang halaman.</p>
         <fieldset id="booking-fields" disabled hidden>
+          <section id="booking-selection" class="booking-selection" aria-labelledby="booking-selection-heading" hidden>
+            <div class="booking-selection-heading">
+              <h3 id="booking-selection-heading">Pilihan layanan</h3>
+              <a id="booking-edit-selection" class="text-link" href="layanan.html#katalog-layanan">Ubah pilihan</a>
+            </div>
+            <div id="booking-selection-items" class="booking-selection-items"></div>
+          </section>
           <div class="field-row">
-            <label>Nama contoh<input name="name" required maxlength="100"></label>
-            <label>Nomor WhatsApp contoh<input name="phone" type="tel" required maxlength="24" placeholder="Contoh 081234567890"></label>
+            <label>Nama<input name="name" autocomplete="name" required maxlength="100"></label>
+            <label>Nomor WhatsApp<input name="phone" type="tel" autocomplete="tel" required maxlength="24"></label>
           </div>
-          <label>Alamat contoh<textarea name="address" rows="3" required maxlength="300"></textarea></label>
-          <div class="field-row">
+          <label class="booking-address-field">Alamat Service
+            <textarea name="address" rows="3" required maxlength="300" autocomplete="street-address" placeholder="Contoh: Jl. Tebet Barat IV No. 10, Jakarta Selatan" aria-describedby="booking-address-area"></textarea>
+          </label>
+          <p id="booking-address-area" class="booking-address-area" role="status"></p>
+          <div id="booking-single-service" class="field-row">
             <label>Jenis layanan
               <select name="service" required>
-                <option value="">Pilih layanan</option><option>Sofa</option><option>Karpet</option><option value="Tirai">Gorden</option><option>Tekstil Tidur</option><option>Perawatan Khusus</option><option>Paket Menyeluruh</option>
+                <option value="">Pilih layanan</option><option>Sofa</option><option>Karpet</option><option value="Tirai">Gorden</option><option>Tekstil Tidur</option><option>Perawatan Khusus</option>
               </select>
             </label>
-            <label>Jumlah atau ukuran<input name="quantity" required maxlength="100" placeholder="Contoh sofa 3 dudukan"></label>
+            <label><span id="booking-option-label">Paket</span>
+              <select name="serviceOption" aria-describedby="booking-option-detail" required disabled>
+                <option value="">Pilih jenis layanan dahulu</option>
+              </select>
+              <small id="booking-option-detail" class="booking-option-detail" hidden></small>
+            </label>
+            <label><span id="booking-quantity-label">Jumlah</span><input name="quantity" type="number" min="1" step="1" value="1" inputmode="numeric" required></label>
           </div>
-          <label>Catatan kondisi (opsional)<textarea name="notes" rows="3" maxlength="500" placeholder="Tuliskan noda, bahan, atau kebutuhan khusus"></textarea></label>
-          <fieldset class="date-picker">
-            <legend>Tanggal kunjungan (Senin sampai Sabtu)</legend>
-            <div class="calendar-visual">
-              <div class="calendar-head">
-                <button type="button" id="prev-month" aria-label="Bulan sebelumnya">‹</button>
-                <b id="calendar-label" aria-live="polite"></b>
-                <button type="button" id="next-month" aria-label="Bulan berikutnya">›</button>
-              </div>
-              <div class="calendar-week" aria-hidden="true"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>
-              <div id="calendar-days" class="calendar-days"></div>
-            </div>
-            <label class="calendar-native">Tanggal contoh<input type="date" name="date" required></label>
-          </fieldset>
-          <fieldset>
-            <legend>Jam kunjungan (WIB)</legend>
-            <div class="time-options">
-              <label><input type="radio" name="time" value="08.00" required><span>08.00</span></label>
-              <label><input type="radio" name="time" value="10.00"><span>10.00</span></label>
-              <label><input type="radio" name="time" value="13.00"><span>13.00</span></label>
-              <label><input type="radio" name="time" value="15.00"><span>15.00</span></label>
-              <label><input type="radio" name="time" value="custom"><span>Jam lain</span></label>
-            </div>
-            <div id="custom-time-field" hidden inert>
-              <label>Jam pilihan (WIB)
-                <input name="customTime" inputmode="numeric" maxlength="5" placeholder="08.00" required disabled>
+          <fieldset id="booking-transport" class="booking-transport">
+            <legend>Transportasi</legend>
+            <div class="transport-options">
+              <label>
+                <input type="radio" name="transport" value="regular" checked>
+                <span><strong>Reguler</strong><small class="transport-benefit">Gratis ongkir</small><small>Persiapan 2–3 jam sesuai antrean</small></span>
+              </label>
+              <label class="transport-instant">
+                <input type="radio" name="transport" value="instant">
+                <span><strong>Instan</strong><small id="booking-instant-tariff" class="transport-benefit"></small><small id="booking-instant-rate">Isi alamat untuk cek ongkir</small></span>
               </label>
             </div>
           </fieldset>
-          <fieldset>
-            <legend>Metode pembayaran (opsional)</legend>
+          <p id="booking-instant-estimate" class="booking-visit-estimate" role="status" hidden></p>
+          <p id="booking-regular-estimate" class="booking-visit-estimate" role="status" hidden></p>
+          <div id="booking-prices" class="booking-prices" hidden>
+            <p id="booking-price-total" role="status"></p>
+            <p id="booking-price-transport"></p>
+            <p id="booking-price-note"></p>
+            <a id="booking-add-services" class="text-link" href="layanan.html#katalog-layanan" hidden>Tambah layanan</a>
+          </div>
+          <label>Catatan kondisi (opsional)<textarea name="notes" rows="3" maxlength="500" placeholder="Contoh: noda kopi pada sofa kain"></textarea></label>
+          <section class="booking-schedule" aria-labelledby="booking-schedule-heading">
+            <h3 id="booking-schedule-heading">Jadwal kunjungan</h3>
+            <div class="booking-operating-hours">
+              <div class="booking-hours-heading">
+                <strong>Jam operasional</strong>
+                <span id="booking-operating-status" class="booking-operating-status"></span>
+              </div>
+              <p class="booking-hours-range"><time datetime="08:00">08.00</time>–<time datetime="21:00">21.00</time> <span>WIB</span></p>
+              <p class="booking-hours-days">Senin–Sabtu</p>
+            </div>
+            <fieldset class="date-picker">
+              <legend>Tanggal kunjungan</legend>
+              <div class="calendar-visual">
+                <div class="calendar-head">
+                  <button type="button" id="prev-month" aria-label="Bulan sebelumnya">‹</button>
+                  <b id="calendar-label" aria-live="polite"></b>
+                  <button type="button" id="next-month" aria-label="Bulan berikutnya">›</button>
+                </div>
+                <div class="calendar-week" aria-hidden="true"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>
+                <div id="calendar-days" class="calendar-days"></div>
+              </div>
+              <input type="hidden" name="date">
+            </fieldset>
+            <fieldset>
+              <legend>Pilih jam (WIB)</legend>
+              <div class="time-options">
+                <label><input type="radio" name="time" value="08.00"><span>08.00</span></label>
+                <label><input type="radio" name="time" value="10.00"><span>10.00</span></label>
+                <label><input type="radio" name="time" value="13.00"><span>13.00</span></label>
+                <label><input type="radio" name="time" value="15.00"><span>15.00</span></label>
+                <label><input type="radio" name="time" value="17.00"><span>17.00</span></label>
+                <label><input type="radio" name="time" value="19.00"><span>19.00</span></label>
+                <label><input type="radio" name="time" value="20.00"><span>20.00</span></label>
+                <label><input type="radio" name="time" value="custom"><span>Jam lain</span></label>
+              </div>
+              <div id="custom-time-field" hidden inert>
+                <label>Jam pilihan (WIB)
+                  <input name="customTime" inputmode="numeric" maxlength="5" placeholder="Contoh: 18.30" required disabled>
+                </label>
+              </div>
+            </fieldset>
+            <p class="booking-schedule-selection" id="booking-schedule-selection" role="status" hidden></p>
+          </section>
+          <fieldset id="booking-payment" aria-describedby="booking-payment-error">
+            <legend>Metode pembayaran</legend>
             <div class="payment-options">
               <label>
-                <input type="radio" name="paymentMethod" value="qris">
+                <input type="radio" name="paymentMethod" value="qris" required>
                 <span class="payment-option">
                   <img src="payment-logos/qris.svg" alt="">
                   <span>QRIS</span>
@@ -122,28 +173,32 @@
                 <input type="radio" name="paymentMethod" value="gopay">
                 <span class="payment-option">
                   <img src="payment-logos/gopay.webp" alt="">
-                  <span>GoPay (dompet digital)</span>
+                  <span>GoPay</span>
                 </span>
               </label>
-              <label class="payment-skip">
-                <input type="radio" name="paymentMethod" value="" checked>
-                <span class="payment-option">Belum memilih</span>
+              <label>
+                <input type="radio" name="paymentMethod" value="cod">
+                <span class="payment-option">
+                  <img class="payment-logo-cod" src="reference-mascots/payment.webp" alt="">
+                  <span>COD</span>
+                </span>
               </label>
             </div>
+            <p id="booking-payment-error" class="form-message error payment-error" role="alert" hidden></p>
           </fieldset>
-          <label class="booking-upload">Foto kondisi contoh (opsional)<input type="file" name="photo" accept="image/*"></label>
+          <label class="booking-upload">Foto kondisi barang (opsional)<input type="file" name="photo" accept="image/*"></label>
           <div id="form-error" class="form-message error" role="alert" hidden></div>
-          <button class="button submit-button" type="submit">Tinjau Simulasi</button>
+          <button class="button submit-button" type="submit">Pesan sekarang</button>
         </fieldset>
         <p id="booking-status" class="booking-status" role="status"></p>
       </form>
     </section>
   </main>
-  <dialog id="booking-dialog" aria-labelledby="booking-summary-heading">
+  <dialog id="booking-dialog" aria-labelledby="booking-summary-heading" aria-describedby="booking-dialog-note">
     <button class="dialog-close" type="button" aria-label="Tutup ringkasan">×</button>
     <h2 id="booking-summary-heading">Ringkasan Simulasi</h2>
     <dl id="booking-summary"></dl>
-    <p class="dialog-note">Simulasi ini tidak membuat janji kunjungan atau memproses pembayaran. Data contoh dan foto hanya tampil di ringkasan.</p>
+    <p class="dialog-note" id="booking-dialog-note">Simulasi ini tidak memesan kunjungan atau memproses pembayaran. Ringkasan hanya menampilkan nama file foto.</p>
     <div id="booking-save-error" class="form-message error" role="alert" hidden></div>
     <div class="dialog-actions">
       <button class="button button-secondary dialog-cancel" type="button">Periksa Lagi</button>
@@ -185,6 +240,11 @@
     </div>
   </footer>
   <script src="vendor/motion-14.14.0.js"></script>
-  <script src="site-motion.js"></script>
+  <script src="vendor/gsap-3.13.0.min.js"></script>
+  <script src="vendor/ScrollTrigger-3.13.0.min.js"></script>
+  <script src="vendor/lenis-1.3.30.min.js"></script>
+  <script src="site-motion.js?v=2"></script>
+  <script src="service-prices.js"></script>
+  <script src="booking-transport.js"></script>
   <script src="app.js"></script>
 </body></html>

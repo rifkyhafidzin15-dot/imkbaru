@@ -6,13 +6,14 @@ const siteMotion = (() => {
   const sitePages = new Set(['index.html', 'layanan.html', 'tentang.html', 'kontak.html']);
   const active = new Map();
   let scrollAnimation;
+  let smoothScroll;
   let leavingPage = false;
 
   function play(element, keyframes, duration, onComplete) {
     if (!element) return;
     active.get(element)?.cancel();
     active.delete(element);
-    if (!animate || (reducedMotion.matches && element !== pageContent)) {
+    if (!animate || reducedMotion.matches) {
       onComplete?.();
       return;
     }
@@ -39,13 +40,14 @@ const siteMotion = (() => {
     if (!pageContent) return finish();
     const from = Number(getComputedStyle(pageContent).opacity);
     if (from === 1) return finish();
-    play(pageContent, { opacity: [from, 1] }, reducedMotion.matches ? 0.12 : 0.27, finish);
+    play(pageContent, { opacity: [from, 1] }, 0.27, finish);
   }
 
   function leavePage(destination) {
     if (leavingPage) return;
     leavingPage = true;
     stopScroll();
+    smoothScroll?.scrollTo(window.scrollY, { immediate: true });
 
     const computed = getComputedStyle(pageContent);
     const fadeOpacity = Number(computed.getPropertyValue('--page-fade-opacity'));
@@ -62,9 +64,7 @@ const siteMotion = (() => {
   }
 
   function markDestination(target) {
-    if (!target) return;
-    const element = target.matches('.catalog-card') ? target : target.querySelector('.form-title');
-    play(element, { outlineColor: ['#b8560a', 'transparent'] }, 0.7);
+    play(target?.querySelector('.form-title'), { outlineColor: ['#b8560a', 'transparent'] }, 0.7);
   }
 
   function markCurrentHash() {
@@ -79,15 +79,19 @@ const siteMotion = (() => {
   function followLocalAnchor(event, destination) {
     if (reducedMotion.matches || !destination.hash) return;
     const target = document.getElementById(destination.hash.slice(1));
-    if (!target) return;
+    if (!target || (!smoothScroll && (!animate || target.matches('.catalog-card')))) return;
     event.preventDefault();
     if (location.hash !== destination.hash) history.pushState(null, '', destination.hash);
-    target.tabIndex = -1;
+    if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
     target.focus({ preventScroll: true });
     const start = window.scrollY;
     const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
     const end = Math.max(0, start + target.getBoundingClientRect().top - margin);
     stopScroll();
+    if (smoothScroll) {
+      smoothScroll.scrollTo(end, { onComplete: () => markDestination(target) });
+      return;
+    }
     scrollAnimation = animate(start, end, {
       duration: 0.3,
       ease: 'easeOut',
@@ -199,8 +203,117 @@ const siteMotion = (() => {
     }
   }
 
-  enterPage();
+  function watchProcessSteps() {
+    const steps = document.querySelectorAll('.about-work .about-step');
+    if (!steps.length) return;
 
+    async function playStep(step) {
+      if (reducedMotion.matches) return;
+      try {
+        await step.querySelector('.about-step-art').decode();
+      } catch {
+        return;
+      }
+      if (!reducedMotion.matches) step.classList.add('about-step-playing');
+    }
+
+    const observer = window.IntersectionObserver && new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        playStep(target);
+      }
+    }, { threshold: 0.4 });
+
+    for (const step of steps) {
+      observer?.observe(step);
+      step.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'touch' || reducedMotion.matches) return;
+        step.classList.remove('about-step-playing');
+        requestAnimationFrame(() => requestAnimationFrame(() => playStep(step)));
+      });
+    }
+  }
+
+  function watchScrollEffects() {
+    const { gsap, ScrollTrigger, Lenis, Motion } = window;
+    if (!gsap || !ScrollTrigger) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const media = gsap.matchMedia();
+
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      const lenis = Lenis ? new Lenis({
+        lerp: 0.14,
+        prevent: element => element.matches('dialog, .site-nav, .home-service-menu, textarea, select')
+      }) : null;
+      const tick = seconds => lenis.raf(seconds * 1000);
+      if (lenis) {
+        smoothScroll = lenis;
+        lenis.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add(tick);
+        gsap.ticker.lagSmoothing(0);
+      }
+
+      const reveal = {
+        duration: 0.45,
+        ease: 'power2.out',
+        immediateRender: false,
+        clearProps: 'opacity,transform'
+      };
+      for (const heading of document.querySelectorAll('.home-contact-inner, .about-reasons h2, .about-work h2, .portfolio > h2, .contact-location')) {
+        gsap.fromTo(heading, { opacity: 0.75, y: 12 }, {
+          ...reveal,
+          opacity: 1,
+          y: 0,
+          scrollTrigger: { trigger: heading, start: 'top 96%', once: true }
+        });
+      }
+
+      const hoverCleanup = [];
+      for (const card of document.querySelectorAll('.catalog-card, .about-reason, .about-step, .portfolio figure')) {
+        if (animate) {
+          ScrollTrigger.create({
+            trigger: card,
+            start: 'top 96%',
+            once: true,
+            onEnter: () => play(card, {
+              opacity: [0.8, 1],
+              transform: ['translateY(12px)', 'none']
+            }, 0.36)
+          });
+
+          let lift;
+          const move = translate => {
+            lift?.stop();
+            lift = animate(card, { translate }, { duration: 0.18, ease: 'easeOut' });
+          };
+          const stopHover = Motion.hover(card, () => {
+            move('0 -4px');
+            return () => move('0 0px');
+          });
+          hoverCleanup.push(() => {
+            stopHover();
+            lift?.cancel();
+            card.style.removeProperty('translate');
+          });
+        }
+      }
+
+      return () => {
+        hoverCleanup.forEach(cleanup => cleanup());
+        if (!lenis) return;
+        smoothScroll = undefined;
+        gsap.ticker.remove(tick);
+        lenis.destroy();
+      };
+    });
+  }
+
+  enterPage();
+  watchScrollEffects();
+  watchProcessSteps();
+
+  document.addEventListener('click', followSiteLink);
   if (animate) {
     markCurrentHash();
     watchMascots();
@@ -208,7 +321,6 @@ const siteMotion = (() => {
     window.addEventListener('hashchange', markCurrentHash);
     window.addEventListener('wheel', stopScroll, { passive: true });
     window.addEventListener('touchstart', stopScroll, { passive: true });
-    document.addEventListener('click', followSiteLink);
 
     for (const button of document.querySelectorAll('.button:not(.site-nav-book)')) {
       const press = () => play(button, { opacity: [0.92, 1] }, 0.14);

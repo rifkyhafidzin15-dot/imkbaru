@@ -1,23 +1,28 @@
-.about-shell {
-  width: min(87.5%, 72rem);
+[data-page="tentang"] main {
+  --about-copy-leading: 1.55;
+}
+
+.about-shell,
+.portfolio.section-shell {
+  width: var(--page-content-width);
   margin-inline: auto;
 }
 
 .about-coverage {
-  padding-block: clamp(2rem, 5vw, 4.5rem);
+  padding-block: var(--page-intro-top) clamp(2rem, 5vw, 4.5rem);
   background: #fbf7f0;
 }
 
 .about-coverage-inner {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  align-items: center;
+  align-items: start;
   gap: clamp(1.25rem, 4vw, 3.5rem);
 }
 
 .about-coverage h1 {
-  margin: 0 0 0.85rem;
-  font-size: clamp(1.85rem, 4vw, 3.5rem);
+  margin: 0 0 0.75rem;
+  font-size: var(--font-page-heading-size);
   line-height: 1.15;
   letter-spacing: -0.03em;
 }
@@ -30,7 +35,8 @@
   max-width: 38ch;
   margin: 0;
   color: #465851;
-  font-size: clamp(0.9375rem, 1.6vw, 1.125rem);
+  font-size: var(--font-description-size);
+  line-height: var(--about-copy-leading);
 }
 
 .about-coverage-map {
@@ -51,21 +57,24 @@
   text-anchor: middle;
 }
 
-.about-work h2 {
-  color: #252e29;
-  font-size: clamp(1.25rem, 3vw, 2.35rem);
-  letter-spacing: -0.025em;
-}
-
 .about-reasons {
   padding-block: clamp(2.4rem, 5vw, 4.5rem);
   background: #fff;
 }
 
 .about-reasons h2,
-.about-work h2 {
-  margin: 0 0 clamp(1.4rem, 3.25vw, 2.75rem);
-  text-align: center;
+.about-work h2,
+.portfolio > h2 {
+  margin: 0 0 clamp(1.25rem, 2.5vw, 2rem);
+  font-size: var(--font-section-heading-size);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  text-align: start;
+}
+
+.portfolio figcaption {
+  font-size: var(--font-description-size);
+  line-height: var(--about-copy-leading);
 }
 
 .about-reasons h2 .brand {
@@ -100,24 +109,24 @@
 .about-reason-review, .about-step-clean { background: #e8eef7; }
 .about-reason-payment,
 .about-step-check {
-  background: #0d2440;
-  color: #fff;
+  background: #eee7f4;
 }
 
 .about-reason h3,
 .about-step h3 {
   margin: 0 0 0.55rem;
   color: inherit;
-  font-size: clamp(1.15rem, 1.65vw, 1.5rem);
-  line-height: 1.2;
+  font-size: var(--font-card-heading-size);
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 .about-reason p,
 .about-step p {
   margin: 0 0 1rem;
   color: inherit;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: var(--font-description-size);
+  line-height: var(--about-copy-leading);
 }
 
 .about-reason-art {
@@ -202,35 +211,78 @@
   list-style: none;
 }
 
-.about-step-number {
-  align-self: start;
-  margin-bottom: 0.65rem;
-  font-family: var(--font-display);
-  font-size: clamp(1.25rem, 2.25vw, 1.85rem);
-  font-weight: 700;
-  line-height: 1;
-}
-
 .about-step-art {
   align-self: end;
-  width: min(100%, 5.5rem);
+  width: min(100%, 10.5rem);
   height: auto;
   margin-top: auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  object-fit: contain;
+  transform-origin: 50% 85%;
+}
+
+@media (max-width: 540px) {
+  .about-step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(4.75rem, 23vw, 6.25rem);
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 0.45rem 0.75rem;
+  }
+
+  .about-step :is(h3, p) {
+    grid-column: 1;
+    margin: 0;
+  }
+
+  .about-step-art {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    width: 100%;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .about-step-inspect.about-step-playing .about-step-art {
+    animation: mascot-inspect 1150ms ease-in-out;
+  }
+
+  .about-step-method.about-step-playing .about-step-art {
+    animation: mascot-adjust 950ms ease-in-out;
+  }
+
+  .about-step-clean.about-step-playing .about-step-art {
+    animation: mascot-sweep 1200ms ease-in-out;
+  }
+
+  .about-step-check.about-step-playing .about-step-art {
+    animation: mascot-confirm 850ms ease-out;
+  }
+
+  @keyframes mascot-inspect {
+    37% { transform: translate(-3%, 2%) rotate(-7deg); }
+    62% { transform: translate(2%, 1%) rotate(-3deg); }
+  }
+
+  @keyframes mascot-adjust {
+    30% { transform: rotate(5deg); }
+    64% { transform: rotate(-3deg); }
+  }
+
+  @keyframes mascot-sweep {
+    27% { transform: translateX(-5%) rotate(-3deg); }
+    65% { transform: translateX(5%) rotate(4deg); }
+  }
+
+  @keyframes mascot-confirm {
+    36% { transform: translateY(-6%) rotate(-4deg); }
+    69% { transform: translateY(1%); }
+  }
 }
 
 @media (max-width: 760px) {
   .about-coverage-inner {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 620px) {
-  .about-shell {
-    width: calc(100% - 2rem);
   }
 }
