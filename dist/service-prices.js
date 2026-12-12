@@ -6,7 +6,7 @@ const rupiah = new Intl.NumberFormat('id-ID', {
 const serviceOptions = new Map(Object.entries({
   Sofa: [
     ['paket-sofa', 'Paket Sofa', 'paket', 330000, '1 sofa kain hingga 3 dudukan.',
-      'Mencakup pembersihan dudukan, sandaran, dan lengan sofa sesuai bahan pelapis.'],
+      'Teknisi memeriksa bahan pelapis dan bagian yang bernoda. Dudukan, sandaran, lengan, dan lipatan yang terjangkau dibersihkan dengan metode yang sesuai untuk kain sofa.'],
     ['sofa-1', 'Sofa kain 1 dudukan', 'sofa', 110000],
     ['sofa-2', 'Sofa kain 2 dudukan', 'sofa', 220000],
     ['sofa-3', 'Sofa kain 3 dudukan', 'sofa', 330000],
@@ -18,7 +18,7 @@ const serviceOptions = new Map(Object.entries({
   ],
   Karpet: [
     ['paket-karpet', 'Paket Karpet', 'paket', 315000, '1 karpet standar hingga 7 m².',
-      'Mencakup pembersihan debu di permukaan dan sela serat dengan metode yang sesuai bahan karpet.'],
+      'Teknisi memeriksa jenis serat dan kondisi bagian yang sering diinjak. Debu di permukaan dan sela serat dibersihkan dengan metode yang sesuai untuk bahan karpet.'],
     ['karpet-kecil', 'Karpet standar kecil', 'karpet', 135000, 'Hingga 3 m²'],
     ['karpet-sedang', 'Karpet standar sedang', 'karpet', 225000, 'Lebih dari 3 hingga 5 m²'],
     ['karpet-ukuran', 'Karpet besar atau belum tahu ukuran', 'karpet'],
@@ -26,7 +26,7 @@ const serviceOptions = new Map(Object.entries({
   ],
   Tirai: [
     ['paket-gorden', 'Paket Gorden', 'paket', 290000, '2 panel gorden kain, hingga 3 m² per panel.',
-      'Panel dan lipatannya dibersihkan di tempat saat gorden masih terpasang pada rel.'],
+      'Panel dibersihkan di tempat saat gorden masih terpasang pada rel. Teknisi menyesuaikan metode dengan jenis kain untuk membersihkan permukaan panel dan lipatannya.'],
     ['vitrase', 'Vitrase atau voile', 'panel', 120000, 'Panel hingga 3 m², dibersihkan di tempat'],
     ['gorden-kain', 'Gorden kain standar', 'panel', 145000, 'Panel hingga 3 m², dibersihkan di tempat'],
     ['blackout', 'Gorden blackout', 'panel', 165000, 'Panel hingga 3 m², dibersihkan di tempat'],
@@ -35,7 +35,7 @@ const serviceOptions = new Map(Object.entries({
   ],
   'Tekstil Tidur': [
     ['paket-tekstil', 'Paket Tekstil Tidur', 'paket', 350000, '1 kasur ukuran queen.',
-      'Mencakup pembersihan permukaan dan tepian kain pelapis kasur.'],
+      'Teknisi memeriksa kain pelapis, termasuk bagian yang bernoda. Perawatan meliputi permukaan tempat tidur dan tepian kasur dengan metode yang sesuai bahan pelapis.'],
     ['single', 'Kasur single', 'kasur', 290000],
     ['queen', 'Kasur queen', 'kasur', 350000],
     ['king', 'Kasur king', 'kasur', 420000],
@@ -47,15 +47,12 @@ const serviceOptions = new Map(Object.entries({
     ['tekstil-khusus', 'Perlengkapan tidur ukuran atau bahan khusus', 'unit']
   ],
   'Perawatan Khusus': [
-    ['paket-khusus', 'Paket Perawatan Khusus', 'paket', 585000, 'Cuci dan pelindung untuk 1 sofa kain hingga 3 dudukan.',
-      'Dudukan, sandaran, dan lengan dibersihkan. Pelindung diaplikasikan pada bagian yang sesuai dengan bahan kain.'],
+    ['paket-khusus', 'Paket Perawatan Khusus', 'paket', 585000, 'Untuk sofa, karpet, gorden, atau tekstil tidur.',
+      'Teknisi memeriksa bahan dan kondisi tekstil sebelum menentukan penanganan noda, bau, atau perlindungan kain sesuai kebutuhan. Cantumkan jenis dan ukuran tekstil di catatan pemesanan.'],
     ['noda', 'Noda membandel', 'barang', null, 'Acuan Rp75.000–Rp150.000 per barang'],
     ['bau', 'Penghilang bau berat', 'barang', null, 'Acuan Rp75.000–Rp150.000 per barang'],
     ['anti-tungau', 'Perawatan anti-tungau dan antibakteri', 'barang'],
     ['pelindung', 'Pelindung kain sofa standar', 'dudukan', 85000]
-  ],
-  'Paket Menyeluruh': [
-    ['ruang-tamu', 'Paket Ruang Tamu', 'paket', 525000, 'Sofa kain 3 dudukan dan satu karpet standar hingga 5 m²']
   ]
 }).map(([service, options]) => [service, options.map(([id, item, unit, price = null, detail = '', description = '']) =>
   ({ key: `${service}:${id}`, service, item, unit, price, detail, description })

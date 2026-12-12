@@ -4,81 +4,11 @@ const visitCloses = 21 * 60;
 const regularPrepMinutes = 2 * 60;
 const instantRate = 3000;
 const transportOrigin = { latitude: -6.36851, longitude: 106.83312 };
-// Area reference points: GeoNames, geocode-wilayah-indonesia, and Jakarta JDIH.
-const visitCities = [
-  ['Jakarta Selatan', 'Jakarta', -6.28382, 106.80486, ['jaksel', 'jak sel', 'jkt selatan', 'south jakarta']],
-  ['Jakarta Pusat', 'Jakarta', -6.18234, 106.84287, ['jakpus', 'jkt pusat', 'central jakarta']],
-  ['Jakarta Timur', 'Jakarta', -6.26289, 106.88223, ['jaktim', 'jkt timur', 'east jakarta']],
-  ['Jakarta Barat', 'Jakarta', -6.13686, 106.81507, ['jakbar', 'jkt barat', 'west jakarta']],
-  ['Jakarta Utara', 'Jakarta', -6.13620, 106.90069, ['jakut', 'jkt utara', 'north jakarta']],
-  ['Kepulauan Seribu', 'Jakarta', null, null, ['pulau seribu']],
-  ['Jakarta', 'Jakarta', -6.21462, 106.84513, ['dki jakarta']],
-  ['Depok', 'Depok', -6.3996, 106.8186, ['kota depok']],
-  ['Kabupaten Bogor', 'Bogor', -6.4851, 106.8420, ['kab bogor']],
-  ['Bogor', 'Bogor', -6.59630, 106.79724, ['kota bogor']],
-  ['Tangerang Selatan', 'Tangerang', -6.35587, 106.71345, ['tangsel', 'south tangerang']],
-  ['Kabupaten Tangerang', 'Tangerang', -6.17619, 106.63822, ['kab tangerang']],
-  ['Tangerang', 'Tangerang', -6.24126, 106.74411, ['kota tangerang']],
-  ['Kabupaten Bekasi', 'Bekasi', -6.23499, 106.99454, ['kab bekasi']],
-  ['Bekasi', 'Bekasi', -6.2349, 106.9896, ['kota bekasi']]
-];
-const visitDistricts = [
-  ['Tebet Barat', 'Jakarta Selatan', -6.23292, 106.84853],
-  ['Tebet Timur', 'Jakarta Selatan', -6.22859, 106.85805],
-  ['Tebet', 'Jakarta Selatan', -6.23075, 106.85329],
-  ['Jagakarsa', 'Jakarta Selatan', -6.32834, 106.82213],
-  ['Lenteng Agung', 'Jakarta Selatan', -6.32382, 106.83750],
-  ['Pasar Minggu', 'Jakarta Selatan', -6.28576, 106.84024],
-  ['Cilandak Timur', 'Jakarta Selatan', -6.30670, 106.81053],
-  ['Kebayoran Baru', 'Jakarta Selatan', -6.24833, 106.80272, ['kby baru']],
-  ['Kebayoran Lama', 'Jakarta Selatan', -6.24824, 106.78294, ['kby lama']],
-  ['Mampang Prapatan', 'Jakarta Selatan', -6.24484, 106.82881, ['mampang']],
-  ['Pancoran', 'Jakarta Selatan', -6.24846, 106.84126],
-  ['Setiabudi', 'Jakarta Selatan', -6.20794, 106.82358, ['setia budi']],
-  ['Pesanggrahan', 'Jakarta Selatan', -6.25691, 106.75712],
-  ['Jatinegara', 'Jakarta Timur', -6.23333, 106.88333],
-  ['Pondok Cina', 'Depok', -6.36851, 106.83312, ['pondok cina beji', 'poncin']],
-  ['Cibinong', 'Kabupaten Bogor', -6.4851, 106.8420],
-  ['Ciputat Timur', 'Tangerang Selatan', -6.29691, 106.75519],
-  ['Ciputat', 'Tangerang Selatan', -6.30767, 106.72746],
-  ['Pondok Aren', 'Tangerang Selatan', -6.26545, 106.71379]
-];
-const cityByName = new Map(visitCities.map(city => [city[0], city]));
-const otherAreas = /\b(?:bengkulu|bandung|karawang|cianjur|sukabumi|serang|cilegon|sleman|yogyakarta|jogja)\b/;
 const jakartaClock = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Jakarta',
   year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit'
 });
-
-function addressArea(address) {
-  const parts = address.toLowerCase().split(/[,;\n]+/).map(part => {
-    let text = part.split(/\bpatokan\b/, 1)[0].replace(/[^a-z0-9]+/g, ' ').replace(/\b\d{5}\b/g, '').trim();
-    if (/^(?:jl|jln|jalan|gg|gang|blok|komplek|kompleks)\b/.test(text)) {
-      const marker = text.search(/\b(?:kelurahan|kel|kecamatan|kec|kota|kabupaten|kab)\b/);
-      text = marker < 0 ? text.replace(/^.*?\b(?:no(?:mor)?\s*)?\d{1,4}[a-z]?\b/, '').trim() : text.slice(marker);
-      if (/^(?:jl|jln|jalan|gg|gang|blok|komplek|kompleks)\b/.test(text)) return '';
-    }
-    return text ? ` ${text.replace(/\s+/g, ' ')} ` : '';
-  }).filter(Boolean);
-  if (parts.some(part => otherAreas.test(part))) return null;
-
-  const matches = ([name, , , , aliases = []]) =>
-    [name.toLowerCase(), ...aliases].some(alias => parts.some(part => part.includes(` ${alias} `)));
-  const cities = visitCities.filter(matches);
-  if (new Set(cities.map(city => city[1])).size > 1) return null;
-
-  const city = cities[0];
-  const broadCity = city && city[0] === city[1] && !parts.some(part => part.includes(` kota ${city[0].toLowerCase()} `));
-  const districts = visitDistricts.filter(location => matches(location) &&
-    (!city || location[1] === city[0] || (broadCity && cityByName.get(location[1])[1] === city[1])));
-  if (!city && new Set(districts.map(district => district[1])).size > 1) return null;
-  const district = districts[0];
-  const area = district ? cityByName.get(district[1]) : city;
-  if (!area) return null;
-  const [, , latitude, longitude] = district ?? area;
-  return { region: area[1], label: district ? `${district[0]}, ${area[0]}` : area[0], latitude, longitude };
-}
 
 function estimatedRoadKm({ latitude, longitude }) {
   if (latitude === null || longitude === null) return null;
@@ -103,38 +33,70 @@ function nextServiceDate(key) {
 
 function regularSlots(bookings, region, date) {
   return bookings.filter(booking => booking?.transport?.mode === 'regular'
-    && booking.transport.region === region && booking.date === date && typeof booking.time === 'string')
-    .map(booking => booking.time.split('–')[0]);
+    && booking.transport.region === region && booking.date === date)
+    .map(booking => booking.arrivalTime ?? (typeof booking.time === 'string' ? booking.time.split('–')[0] : ''))
+    .filter(time => typeof time === 'string' && time);
 }
 
-function nextDeparture(preparation, now = new Date()) {
+function jakartaVisitClock(now = new Date()) {
   const time = Object.fromEntries(jakartaClock.formatToParts(now).map(({ type, value }) => [type, value]));
-  const today = `${time.year}-${time.month}-${time.day}`;
-  const minutes = Number(time.hour) * 60 + Number(time.minute);
-  const ready = Math.max(visitOpens, minutes) + preparation;
-  if (new Date(`${today}T00:00:00Z`).getUTCDay() === 0 || ready >= visitCloses) {
-    return { date: nextServiceDate(today), minute: visitOpens + preparation, immediate: false };
-  }
-  return { date: today, minute: ready, immediate: preparation === 0 && minutes >= visitOpens };
+  return { date: `${time.year}-${time.month}-${time.day}`, minute: Number(time.hour) * 60 + Number(time.minute) };
+}
+
+function isServiceDay(date) {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return Number.isInteger(day) && day !== 0;
 }
 
 function visitTime(minutes) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}.${String(minutes % 60).padStart(2, '0')}`;
 }
 
-function regularDeparture(region, bookings, now = new Date()) {
-  let { date, minute } = nextDeparture(regularPrepMinutes, now);
-  while (true) {
-    const taken = regularSlots(bookings, region, date);
-    if (taken.length < regularDailyCapacity) {
-      while (minute < visitCloses && taken.includes(visitTime(minute))) minute++;
-      if (minute < visitCloses) {
-        return { date, from: visitTime(minute), to: visitTime(Math.min(visitCloses, minute + 60)) };
-      }
-    }
-    date = nextServiceDate(date);
-    minute = visitOpens + regularPrepMinutes;
+function visitMinutes(time) {
+  if (!/^\d{2}\.[0-5]\d$/.test(time)) return NaN;
+  const [hour, minute] = time.split('.').map(Number);
+  return hour * 60 + minute;
+}
+
+function planVisitArrivals(mode, ride, bookings, now = new Date()) {
+  const regular = mode === 'regular';
+  const travel = ride.duration?.to ?? 0;
+  const supportsRoute = regular || !ride.region || ride.duration !== null;
+  const current = jakartaVisitClock(now);
+  const roundUp = now.getUTCSeconds() || now.getUTCMilliseconds() ? 1 : 0;
+  const ready = new Date(`${current.date}T00:00:00Z`);
+  // Work in WIB calendar minutes so a lead time that crosses midnight keeps the right date.
+  ready.setUTCMinutes(current.minute + roundUp + (regular ? regularPrepMinutes : 0) + travel);
+  let startDate = ready.toISOString().slice(0, 10);
+  let startMinute = Math.max(visitOpens, ready.getUTCHours() * 60 + ready.getUTCMinutes());
+  if (!isServiceDay(startDate) || startMinute >= visitCloses) {
+    startDate = nextServiceDate(startDate);
+    startMinute = visitOpens;
   }
+
+  function reservedOn(date) {
+    return regular && ride.region ? regularSlots(bookings, ride.region, date) : [];
+  }
+
+  function firstTimeOn(date) {
+    if (!supportsRoute || date < startDate || !isServiceDay(date)) return '';
+    const taken = reservedOn(date);
+    if (taken.length >= regularDailyCapacity) return '';
+    let minute = date === startDate ? startMinute : visitOpens;
+    while (minute < visitCloses && taken.includes(visitTime(minute))) minute++;
+    return minute < visitCloses ? visitTime(minute) : '';
+  }
+
+  function canArrive(date, time) {
+    const firstTime = firstTimeOn(date);
+    const minute = visitMinutes(time);
+    return Boolean(firstTime && minute >= visitMinutes(firstTime)
+      && minute < visitCloses && !reservedOn(date).includes(time));
+  }
+
+  let firstDate = startDate;
+  while (supportsRoute && !firstTimeOn(firstDate)) firstDate = nextServiceDate(firstDate);
+  return { firstDate, firstTimeOn, canArrive, supportsRoute };
 }
 
 function travelWindow(distance) {
@@ -146,73 +108,122 @@ function travelDurationLabel({ from, to }) {
   return `${from}–${to} menit`;
 }
 
-function arrivalAfterDeparture(distance, date, time) {
-  const [hour, minute] = time.split('.').map(Number);
-  const departure = hour * 60 + minute;
-  const travel = travelWindow(distance);
-  return {
-    date, departure: time,
-    from: visitTime(departure + travel.from), to: visitTime(departure + travel.to)
-  };
-}
-
 function initializeBookingTransport(form, onChange) {
-  const address = form.elements.address;
-  const modes = form.elements.transport;
-  const addressFeedback = form.querySelector('#booking-address-area');
-  const estimate = form.querySelector('#booking-instant-estimate');
+  const { province, city, district, village, postalCode, transport: modes } = form.elements;
+  const areaDraftKey = 'textilecare-booking-area-draft';
+  const areaFields = [[province, updateProvince], [city, updateCity], [district, updateDistrict], [village, updateVillage]];
   const instantLabel = form.querySelector('#booking-instant-rate');
-  form.querySelector('#booking-instant-tariff').textContent = `Prioritas · ${rupiah.format(instantRate)}/km`;
-  const dateFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'UTC' });
-  let lastAddress;
-  let place;
-  let distance;
-  let priorityFee;
+  const instantDistance = form.querySelector('#booking-instant-distance');
+  const instantFee = form.querySelector('#booking-instant-fee');
+  form.querySelector('#booking-instant-tariff').textContent = `${rupiah.format(instantRate)}/km`;
+  let selectedCity;
+  let selectedDistrict;
+  let selectedVillage;
+
+  function setOptions(select, placeholder, areas = []) {
+    select.replaceChildren(new Option(placeholder, '', true, true),
+      ...areas.map(([code, name]) => new Option(name, code)));
+    select.disabled = areas.length === 0;
+  }
+
+  function updateVillage() {
+    selectedVillage = selectedDistrict?.[3].find(([code]) => code === village.value);
+    const code = selectedVillage?.[3];
+    const placeholder = selectedVillage ? 'Kode pos tidak tersedia' : 'Pilih kelurahan/desa';
+    postalCode.replaceChildren(new Option(code || placeholder, code || '', true, true));
+    postalCode.disabled = !code;
+  }
+
+  function updateDistrict() {
+    selectedDistrict = selectedCity?.[4].find(([code]) => code === district.value);
+    setOptions(village, selectedDistrict ? 'Pilih kelurahan/desa' : 'Pilih kecamatan', selectedDistrict?.[3]);
+    updateVillage();
+  }
+
+  function updateCity() {
+    selectedCity = bookingAreas.find(([code]) => code === city.value && code.startsWith(`${province.value}.`));
+    setOptions(district, selectedCity ? 'Pilih kecamatan' : 'Pilih kota/kabupaten', selectedCity?.[4]);
+    updateDistrict();
+  }
+
+  function updateProvince() {
+    const cities = bookingAreas.filter(([code]) => code.startsWith(`${province.value}.`));
+    setOptions(city, province.value ? 'Pilih kota/kabupaten' : 'Pilih provinsi', cities);
+    updateCity();
+  }
+
+  function serializeArea() {
+    const draft = new URLSearchParams();
+    for (const [select] of areaFields) {
+      if (select.value) draft.set(select.name, select.value);
+    }
+    return draft.toString();
+  }
+
+  function restoreArea(saved) {
+    const draft = new URLSearchParams(saved);
+    for (const [select, update] of areaFields) {
+      const code = draft.get(select.name);
+      select.value = [...select.options].some(option => option.value === code) ? code : '';
+      update();
+    }
+  }
+
+  function reset() {
+    updateProvince();
+    writeSessionDraft(areaDraftKey, serializeArea());
+  }
 
   function read() {
     const mode = modes.value;
-    if (lastAddress !== address.value) {
-      lastAddress = address.value;
-      place = addressArea(address.value);
-      distance = place ? estimatedRoadKm(place) : null;
-      priorityFee = distance === null ? null : distance * instantRate;
-    }
-    const hasArea = Boolean(place);
     const instant = mode === 'instant';
-    const fee = instant ? priorityFee : 0;
+    const region = selectedCity?.[2] ?? '';
+    const area = [selectedVillage?.[1], selectedDistrict?.[1], selectedCity?.[1]].filter(Boolean).join(', ');
+    const coordinates = [selectedVillage?.[2], selectedDistrict?.[2], selectedCity?.[3]]
+      .find(point => point?.every(Number.isFinite));
+    // Kepulauan Seribu requires a separate route confirmation.
+    const distance = coordinates && selectedCity[0] !== '31.01'
+      ? estimatedRoadKm({ latitude: coordinates[0], longitude: coordinates[1] }) : null;
+    const instantFee = distance === null ? null : distance * instantRate;
     return {
-      mode, region: place?.region ?? '', area: place?.label ?? '',
+      mode, region, area,
+      postalCode: postalCode.value,
       distanceKm: instant ? distance : null,
-      fee: hasArea ? fee : null,
-      duration: distance === null ? null : travelWindow(distance)
+      fee: !region ? null : (instant ? instantFee : 0),
+      duration: distance === null ? null : travelWindow(distance),
+      instantDistance: distance,
+      instantFee
     };
   }
 
-  function refresh(preferred) {
-    const { mode, area, distanceKm, duration } = read();
-    const feedback = area ? `Wilayah layanan: ${area}` : 'Cantumkan kota atau kecamatan di Jabodetabek.';
-    if (addressFeedback.textContent !== feedback) {
-      addressFeedback.textContent = feedback;
-    }
-    addressFeedback.classList.toggle('is-detected', Boolean(area));
-    instantLabel.textContent = 'Isi alamat untuk cek ongkir';
-    if (area) instantLabel.textContent = priorityFee === null ? 'Jarak perlu konfirmasi' : `±${distance} km · ${rupiah.format(priorityFee)}`;
-    estimate.hidden = mode !== 'instant';
-    let message = 'Isi alamat untuk melihat ongkir dan perkiraan tiba.';
-    if (area && distanceKm === null) message = 'Rute Instan perlu dikonfirmasi.';
-    if (distanceKm !== null) {
-      message = `Perjalanan sekitar ${travelDurationLabel(duration)}.`;
-    }
-    if (distanceKm !== null && preferred) {
-      const arrival = arrivalAfterDeparture(distanceKm, preferred.date, preferred.time);
-      const date = dateFormatter.format(new Date(`${arrival.date}T00:00:00Z`));
-      message = `Berangkat ${date}, pukul ${arrival.departure} WIB. Tiba sekitar ${arrival.from}–${arrival.to} WIB.`;
-    }
-    if (estimate.textContent !== message) estimate.textContent = message;
+  function refresh() {
+    const { area, instantDistance: distance, instantFee: fee } = read();
+    instantLabel.hidden = !area;
+    instantDistance.textContent = !area ? '' : distance === null ? 'Jarak perlu konfirmasi' : `±${distance} km`;
+    instantFee.textContent = fee === null ? '' : rupiah.format(fee);
+    instantFee.hidden = fee === null;
   }
 
   for (const input of modes) input.addEventListener('change', onChange);
-  address.addEventListener('input', onChange);
-  address.addEventListener('change', onChange);
-  return { read, refresh };
+  for (const [select, update] of areaFields) {
+    select.addEventListener('change', event => {
+      update();
+      writeSessionDraft(areaDraftKey, serializeArea());
+      onChange(event);
+    });
+  }
+
+  const savedArea = readSessionDraft(areaDraftKey);
+  if (savedArea === null) updateProvince();
+  else restoreArea(savedArea);
+
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    const draft = readSessionDraft(areaDraftKey);
+    if (draft === null || draft === serializeArea()) return;
+    restoreArea(draft);
+    onChange();
+  });
+
+  return { read, refresh, reset };
 }

@@ -4,7 +4,7 @@
   <script src="page-motion-start.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Coba simulasi pemesanan perawatan tekstil interior TextileCare.">
+  <meta name="description" content="Pilih layanan, transportasi, dan jadwal perawatan tekstil interior TextileCare.">
   <title>Kontak &amp; Pemesanan | TextileCare</title>
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css?v=3">
@@ -57,55 +57,117 @@
         </div>
         <p id="booking-unavailable">Formulir belum siap. Aktifkan JavaScript, lalu muat ulang halaman.</p>
         <fieldset id="booking-fields" disabled hidden>
-          <section id="booking-selection" class="booking-selection" aria-labelledby="booking-selection-heading" hidden>
-            <div class="booking-selection-heading">
-              <h3 id="booking-selection-heading">Pilihan layanan</h3>
-              <a id="booking-edit-selection" class="text-link" href="layanan.html#katalog-layanan">Ubah pilihan</a>
-            </div>
-            <div id="booking-selection-items" class="booking-selection-items"></div>
-          </section>
           <div class="field-row">
             <label>Nama<input name="name" autocomplete="name" required maxlength="100"></label>
             <label>Nomor WhatsApp<input name="phone" type="tel" autocomplete="tel" required maxlength="24"></label>
           </div>
           <label class="booking-address-field">Alamat Service
-            <textarea name="address" rows="3" required maxlength="300" autocomplete="street-address" placeholder="Contoh: Jl. Tebet Barat IV No. 10, Jakarta Selatan" aria-describedby="booking-address-area"></textarea>
+            <textarea name="address" rows="3" required maxlength="300" autocomplete="street-address" placeholder="Contoh: Jl. Margonda Raya No. 100, RT 02/RW 05"></textarea>
           </label>
-          <p id="booking-address-area" class="booking-address-area" role="status"></p>
-          <div id="booking-single-service" class="field-row">
-            <label>Jenis layanan
-              <select name="service" required>
-                <option value="">Pilih layanan</option><option>Sofa</option><option>Karpet</option><option value="Tirai">Gorden</option><option>Tekstil Tidur</option><option>Perawatan Khusus</option>
+          <div class="field-row booking-area-fields">
+            <label>Provinsi
+              <select name="province" required>
+                <option value="">Pilih provinsi</option>
+                <option value="31">DKI Jakarta</option>
+                <option value="32">Jawa Barat</option>
+                <option value="36">Banten</option>
               </select>
             </label>
-            <label><span id="booking-option-label">Paket</span>
-              <select name="serviceOption" aria-describedby="booking-option-detail" required disabled>
-                <option value="">Pilih jenis layanan dahulu</option>
+            <label>Kota/Kabupaten
+              <select name="city" required disabled>
+                <option value="">Pilih provinsi</option>
               </select>
-              <small id="booking-option-detail" class="booking-option-detail" hidden></small>
             </label>
-            <label><span id="booking-quantity-label">Jumlah</span><input name="quantity" type="number" min="1" step="1" value="1" inputmode="numeric" required></label>
+            <label>Kecamatan
+              <select name="district" disabled>
+                <option value="">Pilih kota/kabupaten</option>
+              </select>
+            </label>
+            <label>Kelurahan/Desa
+              <select name="village" disabled>
+                <option value="">Pilih kecamatan</option>
+              </select>
+            </label>
+            <label class="booking-postal-field">Kode Pos
+              <select name="postalCode" disabled>
+                <option value="">Pilih kelurahan/desa</option>
+              </select>
+            </label>
           </div>
+          <section class="booking-selection" aria-labelledby="booking-selection-heading">
+            <h3 id="booking-selection-heading">Pilihan layanan</h3>
+            <div id="booking-selection-items" class="booking-selection-items"></div>
+            <div class="booking-selection-actions">
+              <button type="button" id="booking-add-service" class="button button-secondary">Tambah layanan</button>
+              <a id="booking-open-catalog" class="button booking-catalog-trigger" href="layanan.html#katalog-layanan">
+                <span class="booking-catalog-icon" aria-hidden="true"></span>
+                Lihat katalog
+              </a>
+            </div>
+            <template id="booking-service-row">
+              <div class="booking-choice field-row" role="group">
+                <label>
+                  <span class="booking-option-heading">
+                    <span class="booking-service-label">Paket layanan</span>
+                    <span class="booking-option-price" hidden></span>
+                  </span>
+                  <select name="service" required><option value="">Pilih paket</option></select>
+                </label>
+                <label class="booking-option-field" hidden>
+                  <span class="booking-option-label">Opsi layanan</span>
+                  <select name="serviceOption" required disabled><option value="">Pilih jenis layanan</option></select>
+                </label>
+                <label><span class="booking-quantity-label">Jumlah</span>
+                  <input name="quantity" type="number" min="1" step="1" value="1" inputmode="numeric" required disabled>
+                </label>
+                <button type="button" class="booking-remove-service" hidden>
+                  <span class="booking-remove-icon" aria-hidden="true">−</span>
+                  Hapus layanan
+                </button>
+              </div>
+            </template>
+          </section>
           <fieldset id="booking-transport" class="booking-transport">
             <legend>Transportasi</legend>
             <div class="transport-options">
               <label>
                 <input type="radio" name="transport" value="regular" checked>
-                <span><strong>Reguler</strong><small class="transport-benefit">Gratis ongkir</small><small>Persiapan 2–3 jam sesuai antrean</small></span>
+                <span>
+                  <strong>Reguler</strong>
+                  <span class="transport-meta">
+                    <small class="transport-benefit">Gratis ongkir</small>
+                    <small>Sesuai antrean</small>
+                  </span>
+                  <small id="booking-regular-availability" class="transport-availability" hidden></small>
+                </span>
               </label>
               <label class="transport-instant">
                 <input type="radio" name="transport" value="instant">
-                <span><strong>Instan</strong><small id="booking-instant-tariff" class="transport-benefit"></small><small id="booking-instant-rate">Isi alamat untuk cek ongkir</small></span>
+                <span>
+                  <strong>Instan</strong>
+                  <span class="transport-meta">
+                    <small class="transport-benefit">Prioritas</small>
+                    <small id="booking-instant-tariff"></small>
+                  </span>
+                  <span id="booking-instant-rate" class="transport-quote" hidden>
+                    <small id="booking-instant-distance"></small>
+                    <strong id="booking-instant-fee" hidden></strong>
+                  </span>
+                  <small id="booking-instant-availability" class="transport-availability" hidden></small>
+                </span>
               </label>
             </div>
           </fieldset>
-          <p id="booking-instant-estimate" class="booking-visit-estimate" role="status" hidden></p>
-          <p id="booking-regular-estimate" class="booking-visit-estimate" role="status" hidden></p>
           <div id="booking-prices" class="booking-prices" hidden>
             <p id="booking-price-total" role="status"></p>
-            <p id="booking-price-transport"></p>
+            <details id="booking-price-breakdown" class="booking-price-breakdown" hidden>
+              <summary>Rincian biaya</summary>
+              <dl>
+                <div><dt>Layanan</dt><dd id="booking-price-services"></dd></div>
+                <div><dt id="booking-price-mode">Ongkir</dt><dd id="booking-price-shipping"></dd></div>
+              </dl>
+            </details>
             <p id="booking-price-note"></p>
-            <a id="booking-add-services" class="text-link" href="layanan.html#katalog-layanan" hidden>Tambah layanan</a>
           </div>
           <label>Catatan kondisi (opsional)<textarea name="notes" rows="3" maxlength="500" placeholder="Contoh: noda kopi pada sofa kain"></textarea></label>
           <section class="booking-schedule" aria-labelledby="booking-schedule-heading">
@@ -132,7 +194,7 @@
               <input type="hidden" name="date">
             </fieldset>
             <fieldset>
-              <legend>Pilih jam (WIB)</legend>
+              <legend>Jam kunjungan (WIB)</legend>
               <div class="time-options">
                 <label><input type="radio" name="time" value="08.00"><span>08.00</span></label>
                 <label><input type="radio" name="time" value="10.00"><span>10.00</span></label>
@@ -149,7 +211,6 @@
                 </label>
               </div>
             </fieldset>
-            <p class="booking-schedule-selection" id="booking-schedule-selection" role="status" hidden></p>
           </section>
           <fieldset id="booking-payment" aria-describedby="booking-payment-error">
             <legend>Metode pembayaran</legend>
@@ -196,13 +257,13 @@
   </main>
   <dialog id="booking-dialog" aria-labelledby="booking-summary-heading" aria-describedby="booking-dialog-note">
     <button class="dialog-close" type="button" aria-label="Tutup ringkasan">×</button>
-    <h2 id="booking-summary-heading">Ringkasan Simulasi</h2>
+    <h2 id="booking-summary-heading">Ringkasan Pemesanan</h2>
     <dl id="booking-summary"></dl>
-    <p class="dialog-note" id="booking-dialog-note">Simulasi ini tidak memesan kunjungan atau memproses pembayaran. Ringkasan hanya menampilkan nama file foto.</p>
+    <p class="dialog-note" id="booking-dialog-note">Data pemesanan disimpan di browser. Hubungi TextileCare untuk mengonfirmasi jadwal.</p>
     <div id="booking-save-error" class="form-message error" role="alert" hidden></div>
     <div class="dialog-actions">
       <button class="button button-secondary dialog-cancel" type="button">Periksa Lagi</button>
-      <button class="button dialog-confirm" type="button">Simpan Simulasi</button>
+      <button class="button dialog-confirm" type="button">Simpan di browser</button>
     </div>
   </dialog>
   <footer class="site-footer">
@@ -245,6 +306,7 @@
   <script src="vendor/lenis-1.3.30.min.js"></script>
   <script src="site-motion.js?v=2"></script>
   <script src="service-prices.js"></script>
+  <script src="booking-areas.js"></script>
   <script src="booking-transport.js"></script>
   <script src="app.js"></script>
 </body></html>
