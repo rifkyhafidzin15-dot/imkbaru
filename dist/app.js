@@ -291,7 +291,7 @@ function initializeCatalog(grid) {
 const bookingForm = document.querySelector('#booking-form');
 if (bookingForm) initializeBooking(bookingForm);
 
-function initializeBookingPricing(form, request, readTransport) {
+function initializeBookingPricing(form, request, onServiceChange) {
   const requestedChoices = readServiceChoices(request);
   const quoteMode = request.get('custom') === '1';
   const draftKey = serviceDraftKey(quoteMode);
@@ -311,15 +311,15 @@ function initializeBookingPricing(form, request, readTransport) {
   const prices = form.querySelector('#booking-prices');
   const total = form.querySelector('#booking-price-total');
   const priceBreakdown = form.querySelector('#booking-price-breakdown');
+  const priceItems = form.querySelector('#booking-price-items');
+  const priceItem = form.querySelector('#booking-price-item');
   const servicePrice = form.querySelector('#booking-price-services');
-  const shippingMode = form.querySelector('#booking-price-mode');
-  const shippingPrice = form.querySelector('#booking-price-shipping');
   const note = form.querySelector('#booking-price-note');
   const rows = [];
+  let priceItemsKey;
 
   if (quoteMode) {
     form.querySelector('#booking-heading').textContent = 'Minta Penawaran';
-    form.querySelector('.submit-button').textContent = 'Tinjau permintaan';
   }
 
   function getChoices() {
@@ -355,23 +355,31 @@ function initializeBookingPricing(form, request, readTransport) {
 
     prices.hidden = choices.length === 0;
     const { subtotal, pending, valid } = summarizeServicePrices(choices);
-    const { mode, fee } = readTransport();
-    const knownTotal = subtotal + (fee ?? 0);
-    if (!valid || !Number.isSafeInteger(knownTotal)) {
+    if (!valid) {
       total.textContent = 'Lengkapi jumlah untuk menghitung biaya layanan.';
-    } else if (pending || fee === null) {
-      const label = pending ? 'Subtotal terhitung' : 'Subtotal layanan';
-      total.textContent = knownTotal ? `${label} ${rupiah.format(knownTotal)}` : 'Harga layanan perlu dikonfirmasi';
+    } else if (pending) {
+      total.textContent = subtotal ? `Subtotal terhitung ${rupiah.format(subtotal)}` : 'Harga layanan perlu dikonfirmasi';
     } else {
-      total.textContent = `Total ${rupiah.format(knownTotal)}`;
+      total.textContent = `Total ${rupiah.format(subtotal)}`;
     }
-    priceBreakdown.hidden = !valid || fee === null;
+    priceBreakdown.hidden = !valid;
     if (priceBreakdown.hidden) priceBreakdown.open = false;
+    const nextItemsKey = JSON.stringify(choices.map(({ key, quantity }) => [key, quantity]));
+    if (valid && nextItemsKey !== priceItemsKey) {
+      priceItemsKey = nextItemsKey;
+      priceItems.replaceChildren(...choices.map(({ item, unit, price, quantity }) => {
+        const line = priceItem.content.firstElementChild.cloneNode(true);
+        line.querySelector('.price-item-name').textContent = item;
+        line.querySelector('.price-item-unit').textContent = price === null
+          ? `${quantity} ${unit}` : `${quantity} ${unit} × ${rupiah.format(price)}`;
+        line.querySelector('.price-item-total').textContent = price === null
+          ? 'Perlu konfirmasi' : rupiah.format(price * quantity);
+        return line;
+      }));
+    }
     servicePrice.textContent = pending && !subtotal ? 'Menunggu konfirmasi' : rupiah.format(subtotal);
-    shippingMode.textContent = mode === 'regular' ? 'Ongkir Reguler' : 'Ongkir Instan';
-    shippingPrice.textContent = fee === 0 ? 'Gratis' : fee === null ? '' : rupiah.format(fee);
     if (pending) {
-      note.textContent = knownTotal ? `${pending} opsi menunggu konfirmasi harga.` : '';
+      note.textContent = subtotal ? `${pending} opsi menunggu konfirmasi harga.` : '';
     } else if (valid && subtotal < minimumServiceTotal) {
       note.textContent = `Minimum layanan ${rupiah.format(minimumServiceTotal)} per kunjungan.`;
     } else {
@@ -431,20 +439,20 @@ function initializeBookingPricing(form, request, readTransport) {
     service.addEventListener('change', () => {
       input.value = '1';
       updateOptions();
-      updatePrices();
+      onServiceChange();
     });
     variant.addEventListener('change', () => {
       updatePackage();
-      updatePrices();
+      onServiceChange();
     });
-    input.addEventListener('input', updatePrices);
+    input.addEventListener('input', onServiceChange);
     const entry = { row, service, variant, input, remove };
     remove.addEventListener('click', () => {
       if (rows.length === 1) return;
       const index = rows.indexOf(entry);
       rows.splice(index, 1);
       row.remove();
-      updatePrices();
+      onServiceChange();
       (rows[index]?.service ?? addButton).focus();
     });
 
@@ -468,7 +476,7 @@ function initializeBookingPricing(form, request, readTransport) {
 
   addButton.addEventListener('click', () => {
     addRow().focus();
-    updatePrices();
+    onServiceChange();
   });
   replaceChoices(initialChoices, requestedService);
   window.addEventListener('pageshow', event => {
@@ -477,6 +485,7 @@ function initializeBookingPricing(form, request, readTransport) {
     if (draft === null || draft === savedDraft) return;
     savedDraft = draft;
     replaceChoices(readServiceChoices(new URLSearchParams(draft)));
+    onServiceChange();
   });
 
   function missingField() {
@@ -520,22 +529,27 @@ function initializeBooking(form) {
     field.addEventListener('change', saveContactDraft);
   }
   window.addEventListener('pageshow', event => {
-    if (event.persisted) restoreContactDraft();
+    if (event.persisted) {
+      restoreContactDraft();
+      updateVisit();
+    }
   });
   const dateInput = form.elements.date;
   const photoInput = form.elements.photo;
-  const timeInputs = [...form.querySelectorAll('[name="time"]')];
-  const customTimeField = form.querySelector('#custom-time-field');
-  const customTimeInput = form.elements.customTime;
+  const datePicker = form.querySelector('.date-picker');
+  const timeFieldset = form.querySelector('.schedule-times');
+  const timeOptions = form.querySelector('#booking-time-options');
+  const timeTemplate = form.querySelector('#booking-time-option');
+  const selectedDate = form.querySelector('#booking-selected-date');
+  const scheduleSetup = form.querySelector('#booking-schedule-setup');
+  const dateGuidance = form.querySelector('#booking-date-guidance');
+  const scheduleNote = form.querySelector('#booking-schedule-note');
+  const scheduleConfirmation = scheduleNote.textContent;
   const prev = form.querySelector('#prev-month');
   const next = form.querySelector('#next-month');
   const days = form.querySelector('#calendar-days');
   const calendarLabel = form.querySelector('#calendar-label');
   const operatingStatus = form.querySelector('#booking-operating-status');
-  const transportAvailability = {
-    regular: form.querySelector('#booking-regular-availability'),
-    instant: form.querySelector('#booking-instant-availability')
-  };
   const paymentOptions = form.elements.paymentMethod;
   const paymentError = form.querySelector('#booking-payment-error');
   const paymentLabels = { qris: 'QRIS', bca: 'Transfer bank BCA', gopay: 'GoPay', cod: 'COD' };
@@ -550,23 +564,16 @@ function initializeBooking(form) {
   const dialog = document.querySelector('#booking-dialog');
   const summary = dialog.querySelector('#booking-summary');
   const saveError = dialog.querySelector('#booking-save-error');
+  const whatsapp = dialog.querySelector('.dialog-whatsapp');
+  const whatsappBase = document.querySelector('.site-footer-whatsapp').href;
   const storageKey = 'textilecare-bookings';
   let firstAvailable = jakartaFormatter.format(new Date());
   let cursor = new Date(firstAvailable + 'T12:00:00');
   cursor.setDate(1);
-  let scheduleArea = '';
-  let scheduleMode = '';
-  let arrivalPlans;
+  let visitPlan;
+  let contextKey;
+  let timesKey;
   let schedule;
-
-  function readBookings() {
-    try {
-      const records = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-      return Array.isArray(records) ? records : [];
-    } catch {
-      return [];
-    }
-  }
 
   function dateKey(date) {
     const year = date.getFullYear();
@@ -576,19 +583,46 @@ function initializeBooking(form) {
   }
 
   function scheduleDateAvailable(date) {
-    return Boolean(arrivalPlans[scheduleMode].firstTimeOn(date));
-  }
-
-  function scheduleTimeAvailable(date, time) {
-    return arrivalPlans[scheduleMode].canArrive(date, time);
+    return !datePicker.disabled && date >= firstAvailable && isServiceDay(date);
   }
 
   function updateTimeOptions() {
-    const dateValid = scheduleDateAvailable(dateInput.value);
-    for (const input of timeInputs) {
-      input.disabled = !dateValid || (input.value !== 'custom' && !scheduleTimeAvailable(dateInput.value, input.value));
+    const date = dateInput.value;
+    timeFieldset.hidden = !scheduleDateAvailable(date);
+    timeFieldset.disabled = timeFieldset.hidden;
+    if (timeFieldset.hidden) {
+      timeOptions.replaceChildren();
+      timesKey = '';
+      return;
     }
-    updateCustomTime();
+    const dateLabel = dateFormatter.format(new Date(`${date}T12:00:00`));
+    if (selectedDate.textContent !== dateLabel) selectedDate.textContent = dateLabel;
+
+    const choices = visitPlan.windowsOn(date);
+    const key = `${date}:${choices[0]?.start ?? ''}`;
+    if (timesKey === key) return;
+    timesKey = key;
+
+    const checked = timeOptions.querySelector(':checked');
+    const focused = timeOptions.contains(document.activeElement) ? document.activeElement.value : '';
+    const list = document.createDocumentFragment();
+    for (const { start, end } of choices) {
+      const label = timeTemplate.content.firstElementChild.cloneNode(true);
+      const input = label.querySelector('input');
+      input.value = start;
+      input.checked = checked?.value === start;
+      label.querySelector('.visit-slot-time').textContent = `${start}–${end}`;
+      list.append(label);
+    }
+    if (errorControl && timeOptions.contains(errorControl)) clearFormError();
+    timeOptions.replaceChildren(list);
+    if (focused) {
+      const input = [...timeOptions.querySelectorAll('input')].find(option => option.value === focused);
+      (input ?? timeOptions.querySelector('input')).focus({ preventScroll: true });
+    }
+    if (checked && !choices.some(({ start }) => start === checked.value)) {
+      scheduleNote.textContent = 'Rentang yang dipilih sudah tidak tersedia. Pilih rentang lain.';
+    }
   }
 
   function updateSelectedDate() {
@@ -637,12 +671,17 @@ function initializeBooking(form) {
 
   days.addEventListener('click', event => {
     const button = event.target.closest('button[data-date]');
-    if (button) {
+    if (button && scheduleDateAvailable(button.dataset.date)) {
       if (errorControl?.closest('.date-picker')) clearFormError();
+      const previousTime = timeOptions.querySelector(':checked');
+      if (button.dataset.date !== dateInput.value) {
+        if (previousTime) previousTime.checked = false;
+        scheduleNote.textContent = scheduleConfirmation;
+      }
       dateInput.value = button.dataset.date;
       updateSelectedDate();
       updateTimeOptions();
-      updateEstimates();
+      updateVisitDetails();
       siteMotion.confirmSelection(button);
     }
   });
@@ -656,35 +695,16 @@ function initializeBooking(form) {
     renderCalendar();
   });
 
-  function updateCustomTime() {
-    const custom = timeInputs.some(input => !input.disabled && input.checked && input.value === 'custom');
-    customTimeInput.disabled = !custom;
-    siteMotion.toggleField(customTimeField, custom);
-  }
-
-  function readCustomTime() {
-    const match = customTimeInput.value.trim().match(/^([0-9]{1,2})[.:]?([0-5][0-9])$/);
-    return match ? `${match[1].padStart(2, '0')}.${match[2]}` : '';
-  }
-
   function readRequestedVisit() {
     const date = dateInput.value;
-    const selected = timeInputs.find(input => input.checked)?.value;
-    const time = selected === 'custom' ? readCustomTime() : selected;
-    return { date, time };
+    const selected = timeOptions.querySelector(':checked')?.value;
+    const arrivalWindow = scheduleDateAvailable(date) ? visitPlan.windowsOn(date).find(({ start }) => start === selected) : undefined;
+    return { date, arrivalWindow };
   }
 
-  customTimeInput.addEventListener('blur', () => {
-    const time = readCustomTime();
-    if (time) customTimeInput.value = time;
+  timeOptions.addEventListener('change', () => {
+    scheduleNote.textContent = scheduleConfirmation;
   });
-  customTimeInput.addEventListener('input', updateEstimates);
-  for (const input of timeInputs) {
-    input.addEventListener('change', () => {
-      updateCustomTime();
-      updateEstimates();
-    });
-  }
   form.addEventListener('change', event => {
     if (event.target.matches('input:is([name="time"], [name="paymentMethod"])')) {
       siteMotion.confirmSelection(event.target.nextElementSibling);
@@ -694,23 +714,29 @@ function initializeBooking(form) {
   form.addEventListener('reset', () => { paymentError.hidden = true; });
 
   const transport = initializeBookingTransport(form, updateVisit);
-  const pricing = initializeBookingPricing(form, new URLSearchParams(location.search), transport.read);
+  const pricing = initializeBookingPricing(form, new URLSearchParams(location.search), updateVisit);
+  form.elements.address.addEventListener('input', updateVisit);
 
   function refreshSchedule() {
     const ride = transport.read();
-    const now = new Date();
-    scheduleMode = ride.mode;
-    scheduleArea = ride.area;
-    arrivalPlans = {
-      regular: planVisitArrivals('regular', ride, readBookings(), now),
-      instant: planVisitArrivals('instant', ride, [], now)
-    };
-    firstAvailable = arrivalPlans[scheduleMode].firstDate;
+    const ready = Boolean(ride.region && form.elements.address.value.trim() && !pricing.missingField()
+      && pricing.getChoices().every(choice => readServiceQuantity(choice.input) !== null));
+    datePicker.disabled = !ready;
+    scheduleSetup.hidden = ready;
+    visitPlan = planVisitRequests(ride);
+    firstAvailable = visitPlan.firstDate;
+    if (!ready) dateInput.value = '';
     if (dateKey(cursor).slice(0, 7) < firstAvailable.slice(0, 7)) {
       cursor = new Date(`${firstAvailable}T12:00:00`);
       cursor.setDate(1);
     }
-    renderCalendar();
+    const nextContext = JSON.stringify([ready, firstAvailable, dateKey(cursor).slice(0, 7)]);
+    if (nextContext !== contextKey) {
+      contextKey = nextContext;
+      renderCalendar();
+    } else {
+      updateTimeOptions();
+    }
   }
 
   function updateOperatingStatus() {
@@ -722,54 +748,27 @@ function initializeBooking(form) {
     operatingStatus.textContent = open ? 'Sedang buka' : 'Sedang tutup';
   }
 
-  function updateEstimates() {
-    const { date, time } = readRequestedVisit();
-    const { region } = transport.read();
-    transport.refresh();
-
-    const statuses = Object.entries(transportAvailability).map(([mode, label]) => {
-      let message = '';
-      let state = 'limited';
-      if (region && !arrivalPlans[mode].supportsRoute) {
-        message = 'Rute perlu dikonfirmasi';
-      } else if (region && date) {
-        const firstTime = arrivalPlans[mode].firstTimeOn(date);
-        if (time && arrivalPlans[mode].canArrive(date, time)) {
-          message = `Tersedia pukul ${time} WIB`;
-          state = 'available';
-        } else if (!firstTime) {
-          message = 'Tanggal ini tidak tersedia';
-        } else if (time && time >= firstTime) {
-          message = `Jam ${time} WIB tidak tersedia`;
-        } else {
-          message = `Paling awal pukul ${firstTime} WIB`;
-        }
-      }
-      return { label, message, state };
-    });
-    const sameAvailability = statuses[0].message === statuses[1].message;
-    for (const { label, message, state } of statuses) {
-      const text = sameAvailability ? '' : message;
-      if (label.textContent !== text) label.textContent = text;
-      if (text) label.dataset.availability = state;
-      label.hidden = !text;
-    }
+  function setScheduleMessage(element, message) {
+    if (element.textContent !== message) element.textContent = message;
+    element.hidden = !message;
   }
 
-  function updateVisit(event) {
-    const { mode, area } = transport.read();
-    if (!event || mode !== scheduleMode || area !== scheduleArea) refreshSchedule();
-    updateEstimates();
+  function updateVisitDetails() {
+    const noTimesToday = !datePicker.disabled && firstAvailable > visitPlan.current.date && dateInput.value < firstAvailable;
+    const nextDate = noTimesToday ? dateFormatter.format(new Date(`${firstAvailable}T12:00:00`)) : '';
+    setScheduleMessage(dateGuidance, nextDate ? `Kunjungan bisa diajukan mulai ${nextDate}.` : '');
+
     pricing.updatePrices();
   }
 
-  window.addEventListener('storage', event => {
-    if (event.key === storageKey || event.key === null) updateVisit();
-  });
+  function updateVisit() {
+    refreshSchedule();
+    updateVisitDetails();
+  }
+
   function refreshBookingClock() {
     updateOperatingStatus();
-    refreshSchedule();
-    updateEstimates();
+    updateVisit();
   }
 
   window.addEventListener('focus', refreshBookingClock);
@@ -777,8 +776,8 @@ function initializeBooking(form) {
 
   function clearSchedule() {
     dateInput.value = '';
-    for (const input of timeInputs) input.checked = false;
-    customTimeInput.value = '';
+    scheduleNote.textContent = scheduleConfirmation;
+    updateSelectedDate();
   }
 
   function clearFormError() {
@@ -793,7 +792,7 @@ function initializeBooking(form) {
 
   function showError(message, control) {
     const row = control.closest('.booking-choice');
-    const group = control.closest('.booking-area-fields, .field-row, .booking-selection, .booking-transport, .date-picker, .time-options');
+    const group = control.closest('.booking-area-fields, .field-row, .booking-selection, .date-picker, .time-options');
     if (row) row.append(formError);
     else (group ?? control.closest('label') ?? control).after(formError);
     formError.textContent = message;
@@ -830,13 +829,13 @@ function initializeBooking(form) {
     if (!/^\+?[0-9 ()-]+$/.test(phone.value.trim()) || digits.length < 10 || digits.length > 15) {
       return showError('Masukkan nomor WhatsApp yang berisi 10 sampai 15 digit.', phone);
     }
-    if (!address.value.trim()) return showError('Isi alamat layanan.', address);
     const ride = transport.read();
     if (!ride.region) {
       return province.value
         ? showError('Pilih kota/kabupaten tujuan.', city)
         : showError('Pilih provinsi tujuan.', province);
     }
+    if (!address.value.trim()) return showError('Isi alamat lengkap.', address);
 
     const choices = pricing.getChoices().map(choice => ({ ...choice, quantity: readServiceQuantity(choice.input) }));
     const missing = pricing.missingField();
@@ -853,33 +852,15 @@ function initializeBooking(form) {
       return showError(`Minimum layanan ${rupiah.format(minimumServiceTotal)} per kunjungan. Tambahkan layanan atau ubah jumlah sesuai kebutuhan.`, addService);
     }
 
-    const instant = ride.mode === 'instant';
-    if (instant && ride.distanceKm === null) {
-      return showError('Rute Instan perlu dikonfirmasi. Pilih Reguler untuk melanjutkan.', form.elements.transport[0]);
-    }
-    refreshSchedule();
-    updateEstimates();
-    const { date: visitDate, time: arrivalTime } = readRequestedVisit();
-    if (!scheduleTimeAvailable(visitDate, arrivalTime)) {
-      const alternative = instant ? 'regular' : 'instant';
-      if (arrivalPlans[alternative].canArrive(visitDate, arrivalTime)) {
-        const label = instant ? 'Reguler' : 'Instan';
-        return showError(`Pilih ${label} untuk kunjungan pukul ${arrivalTime} WIB.`,
-          form.querySelector(`[name="transport"][value="${alternative}"]`));
-      }
+    updateVisit();
+    const { date: visitDate, arrivalWindow } = readRequestedVisit();
+    if (!arrivalWindow) {
       if (!scheduleDateAvailable(visitDate)) {
-        return showError('Pilih tanggal kunjungan yang tersedia.', days.querySelector('button:not(:disabled)') ?? next);
+        return showError('Pilih tanggal kedatangan teknisi.', days.querySelector('button:not(:disabled)') ?? next);
       }
-      if (timeInputs.some(input => input.checked && input.value === 'custom')) {
-        const message = readCustomTime() ? 'Jam ini tidak tersedia. Pilih jam lain.' : 'Masukkan jam kunjungan, misalnya 18.30.';
-        return showError(message, customTimeInput);
-      }
-      const message = arrivalTime ? 'Jam ini tidak tersedia untuk transportasi yang dipilih.' : 'Pilih jam kunjungan.';
-      return showError(message, timeInputs.find(input => !input.disabled) ?? next);
+      return showError('Pilih rentang kedatangan teknisi.', timeOptions.querySelector('input'));
     }
-    const knownTotal = subtotal + ride.fee;
-    if (!Number.isSafeInteger(knownTotal)) return showError('Periksa kembali jumlah layanan atau jarak Instan.', choices[0]?.input ?? addService);
-
+    const { start: arrivalFrom, end: arrivalUntil } = arrivalWindow;
     const photo = photoInput.files[0];
     if (photo && !photo.type.startsWith('image/')) {
       return showError('Pilih file gambar untuk foto kondisi.', photoInput);
@@ -894,43 +875,36 @@ function initializeBooking(form) {
     }
     const paymentLabel = paymentLabels[paymentMethod];
     schedule = {
-      date: visitDate, time: arrivalTime, arrivalTime, paymentMethod,
+      date: visitDate, time: arrivalFrom, arrivalTime: arrivalFrom, paymentMethod, status: 'pending-confirmation',
+      arrivalFrom, arrivalUntil,
       transport: {
-        mode: ride.mode, region: ride.region, area: ride.area, postalCode: ride.postalCode,
-        distanceKm: ride.distanceKm, duration: ride.duration, fee: ride.fee
+        mode: 'regular', region: ride.region, area: ride.area, postalCode: ride.postalCode,
+        distanceKm: null, duration: ride.duration, fee: 0
       }
     };
-    if (ride.duration) {
-      const departure = new Date(`${visitDate}T00:00:00Z`);
-      departure.setUTCMinutes(visitMinutes(arrivalTime) - ride.duration.to);
-      schedule.departureDate = departure.toISOString().slice(0, 10);
-      schedule.departureTime = visitTime(departure.getUTCHours() * 60 + departure.getUTCMinutes());
-    }
     schedule.services = choices.map(({ key, service, item, quantity, price }) => ({ key, service, item, quantity, unitPrice: price }));
     if (choices.length === 1) schedule.service = choices[0].service;
     schedule.serviceSubtotal = subtotal;
-    schedule.knownTotal = knownTotal;
+    schedule.knownTotal = subtotal;
     schedule.pricePending = pending > 0;
     const services = choices.map(({ item, category, quantity, unit, price }) => [
       category, `${item} (${quantity} ${unit}) · ${price === null ? 'Perlu konfirmasi harga' : rupiah.format(price * quantity)}`
     ]);
     const rows = [
+      ['Status', 'Menunggu konfirmasi TextileCare'],
+      ['Tanggal kedatangan', dateFormatter.format(new Date(`${visitDate}T12:00:00`))],
+      ['Rentang kedatangan (WIB)', `${arrivalFrom}–${arrivalUntil}`],
+      ['Transportasi', 'Reguler'],
+      ['Ongkir', 'Gratis'],
       ['Nama', name.value.trim()], ['Nomor WhatsApp', phone.value.trim()],
-      ['Alamat', address.value.trim()], ['Wilayah tujuan', ride.area], ['Kode pos', ride.postalCode], ...services,
+      ['Wilayah tujuan', ride.area], ['Kode pos', ride.postalCode], ['Alamat lengkap', address.value.trim()], ...services,
       ['Biaya layanan', !pending || subtotal ? rupiah.format(subtotal) : ''],
       ['Konfirmasi harga', pending ? `${pending} opsi masih perlu dikonfirmasi` : ''],
-      ['Transportasi', instant ? 'Instan · prioritas' : 'Reguler · gratis ongkir'],
-      ['Perkiraan jarak dari Margonda', instant ? `±${ride.distanceKm.toLocaleString('id-ID')} km` : ''],
-      ['Perkiraan durasi perjalanan', ride.duration ? travelDurationLabel(ride.duration) : ''],
-      ['Ongkir', instant ? rupiah.format(ride.fee) : 'Gratis (Rp0)'],
-      [pending ? 'Subtotal terhitung' : 'Total', !pending || knownTotal ? rupiah.format(knownTotal) : ''],
-      ['Tanggal kunjungan', dateFormatter.format(new Date(`${visitDate}T12:00:00`))],
-      ['Jam kunjungan (WIB)', arrivalTime],
+      [pending ? 'Subtotal terhitung' : 'Total', !pending || subtotal ? rupiah.format(subtotal) : ''],
       ['Metode pembayaran', paymentLabel], ['Catatan', notes], ['Nama file foto', photo?.name]
-    ];
+    ].filter(([, value]) => value);
     summary.replaceChildren();
     for (const [label, value] of rows) {
-      if (!value) continue;
       const row = document.createElement('div');
       row.className = 'summary-row';
       const term = document.createElement('dt');
@@ -940,26 +914,44 @@ function initializeBooking(form) {
       row.append(term, description);
       summary.append(row);
     }
+    const message = new URL(whatsappBase);
+    message.searchParams.set('text', [
+      'Halo TextileCare, saya ingin mengajukan kunjungan teknisi.', '',
+      ...rows.map(([label, value]) => `${label}: ${value}`), '',
+      'Mohon konfirmasi jadwal kunjungan dan rincian biaya.'
+    ].join('\n'));
+    whatsapp.href = message.href;
     saveError.hidden = true;
     dialog.showModal();
     siteMotion.openDialog(dialog);
   });
 
   dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
-  dialog.querySelector('.dialog-cancel').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => summary.replaceChildren());
-  dialog.querySelector('.dialog-confirm').addEventListener('click', () => {
+
+  function arrivalStillValid(request, ride) {
+    return planVisitRequests(ride).windowsOn(request.date)
+      .some(({ start, end }) => start === request.arrivalFrom && end === request.arrivalUntil);
+  }
+
+  function reviewStillValid() {
     saveError.hidden = true;
+    if (arrivalStillValid(schedule, transport.read())) return true;
+    saveError.textContent = 'Rentang yang dipilih sudah tidak tersedia. Tutup ringkasan dan pilih rentang lain.';
+    saveError.hidden = false;
+    updateVisit();
+    return false;
+  }
+
+  whatsapp.addEventListener('click', event => {
+    if (!reviewStillValid()) event.preventDefault();
+  });
+
+  dialog.querySelector('.dialog-confirm').addEventListener('click', () => {
+    if (!reviewStillValid()) return;
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
       if (!Array.isArray(saved)) throw new TypeError('Unexpected booking storage');
-      const plan = planVisitArrivals(schedule.transport.mode, schedule.transport, saved);
-      if (!plan.canArrive(schedule.date, schedule.arrivalTime)) {
-        saveError.textContent = 'Jadwal ini sudah tidak tersedia. Pilih tanggal atau jam lain.';
-        saveError.hidden = false;
-        updateVisit();
-        return;
-      }
       saved.push({ ...schedule, createdAt: new Date().toISOString() });
       localStorage.setItem(storageKey, JSON.stringify(saved));
     } catch {
@@ -974,7 +966,14 @@ function initializeBooking(form) {
     clearSchedule();
     pricing.afterReset();
     updateVisit();
-    status.textContent = 'Pemesanan tersimpan di browser.';
+    const sendLink = whatsapp.cloneNode(true);
+    const request = schedule;
+    sendLink.addEventListener('click', event => {
+      if (arrivalStillValid(request, request.transport)) return;
+      event.preventDefault();
+      status.textContent = 'Jam permintaan sudah berubah. Pilih jadwal kembali sebelum mengirim pesan.';
+    });
+    status.replaceChildren('Permintaan tersimpan di browser. Kirim ringkasannya untuk meminta konfirmasi.', sendLink);
     siteMotion.reveal(status);
   });
 

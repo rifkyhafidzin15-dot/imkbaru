@@ -1,8 +1,7 @@
-const regularDailyCapacity = 4;
 const visitOpens = 8 * 60;
 const visitCloses = 21 * 60;
+const visitWindowMinutes = 2 * 60;
 const regularPrepMinutes = 2 * 60;
-const instantRate = 3000;
 const transportOrigin = { latitude: -6.36851, longitude: 106.83312 };
 const jakartaClock = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Jakarta',
@@ -31,13 +30,6 @@ function nextServiceDate(key) {
   return date.toISOString().slice(0, 10);
 }
 
-function regularSlots(bookings, region, date) {
-  return bookings.filter(booking => booking?.transport?.mode === 'regular'
-    && booking.transport.region === region && booking.date === date)
-    .map(booking => booking.arrivalTime ?? (typeof booking.time === 'string' ? booking.time.split('–')[0] : ''))
-    .filter(time => typeof time === 'string' && time);
-}
-
 function jakartaVisitClock(now = new Date()) {
   const time = Object.fromEntries(jakartaClock.formatToParts(now).map(({ type, value }) => [type, value]));
   return { date: `${time.year}-${time.month}-${time.day}`, minute: Number(time.hour) * 60 + Number(time.minute) };
@@ -52,51 +44,31 @@ function visitTime(minutes) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}.${String(minutes % 60).padStart(2, '0')}`;
 }
 
-function visitMinutes(time) {
-  if (!/^\d{2}\.[0-5]\d$/.test(time)) return NaN;
-  const [hour, minute] = time.split('.').map(Number);
-  return hour * 60 + minute;
-}
+const visitWindows = Array.from({ length: Math.ceil((visitCloses - visitOpens) / visitWindowMinutes) }, (_, index) => {
+  const minute = visitOpens + index * visitWindowMinutes;
+  return { minute, start: visitTime(minute), end: visitTime(Math.min(minute + visitWindowMinutes, visitCloses)) };
+});
 
-function planVisitArrivals(mode, ride, bookings, now = new Date()) {
-  const regular = mode === 'regular';
+function planVisitRequests(ride, now = new Date()) {
   const travel = ride.duration?.to ?? 0;
-  const supportsRoute = regular || !ride.region || ride.duration !== null;
   const current = jakartaVisitClock(now);
   const roundUp = now.getUTCSeconds() || now.getUTCMilliseconds() ? 1 : 0;
+
   const ready = new Date(`${current.date}T00:00:00Z`);
-  // Work in WIB calendar minutes so a lead time that crosses midnight keeps the right date.
-  ready.setUTCMinutes(current.minute + roundUp + (regular ? regularPrepMinutes : 0) + travel);
-  let startDate = ready.toISOString().slice(0, 10);
-  let startMinute = Math.max(visitOpens, ready.getUTCHours() * 60 + ready.getUTCMinutes());
-  if (!isServiceDay(startDate) || startMinute >= visitCloses) {
-    startDate = nextServiceDate(startDate);
-    startMinute = visitOpens;
+  // Use WIB calendar minutes even when the lead time crosses midnight.
+  ready.setUTCMinutes(current.minute + roundUp + regularPrepMinutes + travel);
+  const readyDate = ready.toISOString().slice(0, 10);
+  const readyMinute = Math.max(visitOpens, ready.getUTCHours() * 60 + ready.getUTCMinutes());
+  const nextDay = !isServiceDay(readyDate) || readyMinute > visitWindows.at(-1).minute;
+  const firstDate = nextDay ? nextServiceDate(readyDate) : readyDate;
+  const firstMinute = nextDay ? visitOpens : readyMinute;
+
+  function windowsOn(date) {
+    if (date < firstDate || !isServiceDay(date)) return [];
+    return date === firstDate ? visitWindows.filter(window => window.minute >= firstMinute) : visitWindows;
   }
 
-  function reservedOn(date) {
-    return regular && ride.region ? regularSlots(bookings, ride.region, date) : [];
-  }
-
-  function firstTimeOn(date) {
-    if (!supportsRoute || date < startDate || !isServiceDay(date)) return '';
-    const taken = reservedOn(date);
-    if (taken.length >= regularDailyCapacity) return '';
-    let minute = date === startDate ? startMinute : visitOpens;
-    while (minute < visitCloses && taken.includes(visitTime(minute))) minute++;
-    return minute < visitCloses ? visitTime(minute) : '';
-  }
-
-  function canArrive(date, time) {
-    const firstTime = firstTimeOn(date);
-    const minute = visitMinutes(time);
-    return Boolean(firstTime && minute >= visitMinutes(firstTime)
-      && minute < visitCloses && !reservedOn(date).includes(time));
-  }
-
-  let firstDate = startDate;
-  while (supportsRoute && !firstTimeOn(firstDate)) firstDate = nextServiceDate(firstDate);
-  return { firstDate, firstTimeOn, canArrive, supportsRoute };
+  return { current, firstDate, windowsOn };
 }
 
 function travelWindow(distance) {
@@ -104,18 +76,10 @@ function travelWindow(distance) {
   return { from, to: from + 30 };
 }
 
-function travelDurationLabel({ from, to }) {
-  return `${from}–${to} menit`;
-}
-
 function initializeBookingTransport(form, onChange) {
-  const { province, city, district, village, postalCode, transport: modes } = form.elements;
+  const { province, city, district, village, postalCode } = form.elements;
   const areaDraftKey = 'textilecare-booking-area-draft';
   const areaFields = [[province, updateProvince], [city, updateCity], [district, updateDistrict], [village, updateVillage]];
-  const instantLabel = form.querySelector('#booking-instant-rate');
-  const instantDistance = form.querySelector('#booking-instant-distance');
-  const instantFee = form.querySelector('#booking-instant-fee');
-  form.querySelector('#booking-instant-tariff').textContent = `${rupiah.format(instantRate)}/km`;
   let selectedCity;
   let selectedDistrict;
   let selectedVillage;
@@ -175,8 +139,6 @@ function initializeBookingTransport(form, onChange) {
   }
 
   function read() {
-    const mode = modes.value;
-    const instant = mode === 'instant';
     const region = selectedCity?.[2] ?? '';
     const area = [selectedVillage?.[1], selectedDistrict?.[1], selectedCity?.[1]].filter(Boolean).join(', ');
     const coordinates = [selectedVillage?.[2], selectedDistrict?.[2], selectedCity?.[3]]
@@ -184,27 +146,13 @@ function initializeBookingTransport(form, onChange) {
     // Kepulauan Seribu requires a separate route confirmation.
     const distance = coordinates && selectedCity[0] !== '31.01'
       ? estimatedRoadKm({ latitude: coordinates[0], longitude: coordinates[1] }) : null;
-    const instantFee = distance === null ? null : distance * instantRate;
     return {
-      mode, region, area,
+      region, area,
       postalCode: postalCode.value,
-      distanceKm: instant ? distance : null,
-      fee: !region ? null : (instant ? instantFee : 0),
-      duration: distance === null ? null : travelWindow(distance),
-      instantDistance: distance,
-      instantFee
+      duration: distance === null ? null : travelWindow(distance)
     };
   }
 
-  function refresh() {
-    const { area, instantDistance: distance, instantFee: fee } = read();
-    instantLabel.hidden = !area;
-    instantDistance.textContent = !area ? '' : distance === null ? 'Jarak perlu konfirmasi' : `±${distance} km`;
-    instantFee.textContent = fee === null ? '' : rupiah.format(fee);
-    instantFee.hidden = fee === null;
-  }
-
-  for (const input of modes) input.addEventListener('change', onChange);
   for (const [select, update] of areaFields) {
     select.addEventListener('change', event => {
       update();
@@ -225,5 +173,5 @@ function initializeBookingTransport(form, onChange) {
     onChange();
   });
 
-  return { read, refresh, reset };
+  return { read, reset };
 }

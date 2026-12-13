@@ -9,7 +9,7 @@
             "type": "msedge",
             "request": "launch",
             "name": "index.html",
-            "file": "c:\\SEMESTER 5\\Tugas\\TextileCare-HTML-CSS-JavaScript\\dist\\index.html"
+            "file": "${workspaceFolder}/dist/index.html"
         }
     ]
 }
